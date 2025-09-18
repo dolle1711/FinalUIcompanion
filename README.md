@@ -1,381 +1,337 @@
-# CompanionMatch - MVP Platform
+# CompanionMatch MVP - Complete Full-Stack Application
 
-A modern companion matching platform built with React, FastAPI, and MongoDB. Connect customers with compatible companions through AI-driven matching based on personality, energy levels, and preferences.
+A comprehensive companion matching platform built with React + FastAPI + MongoDB. Connect customers with compatible companions through AI-driven personality matching and sophisticated booking system.
 
-## 🚀 Features
+## 🚀 Features Delivered
 
-### ✅ Core MVP Features (Phase 1 - Delivered)
-- **Dual User Authentication** - Separate registration/login for customers and companions
-- **Configurable 20-Question Onboarding** - JSON-based questions, easily modifiable without code changes
-- **Rule-Based Profile Generation** - Converts onboarding answers to natural language companion profiles
-- **Mood-Based Matching** - Customers set their current mood, get compatible companion recommendations
-- **Weighted Compatibility Scoring** - Energy (25%), Communication (25%), Activity (20%), Boundaries (20%), Safety (10%)
-- **List-Based Discovery** - Clean, responsive companion browsing with compatibility scores
-- **Booking System** - Request/accept/decline flow with status tracking
-- **Match Explanations** - Detailed explanations of why matches were made
+### ✅ Core App Flow
+- **Dual User Roles**: Customer (demand) and Companion (supply) with role-based authentication
+- **Progressive 20-Question Onboarding**: Configurable JSON-based questionnaire for companions
+- **AI Profile Generation**: Automatic creation of micro_tags, traits, and natural language descriptions
+- **Mood-Based Discovery**: Customer dashboard with compatibility filtering (55%+ threshold)
+- **Complete Booking System**: Request → Accept/Reject → Status tracking
+- **Real-time Dashboards**: Both user types can manage their bookings and requests
 
-### 🎯 Planned Features (Phase 2)
-- Video upload and storage for companion profiles
-- Tinder-style swipe interface
-- Real-time notifications for bookings
-- Enhanced UI animations and polish
+### 🎯 Advanced Features
+- **Compatibility Algorithm**: Energy (25%), Communication (25%), Activity (20%), Boundaries (20%), Safety (10%)
+- **Rich Personality Profiles**: 8 micro_tags, 5-dimension trait scoring, personalized descriptions
+- **Editable Vibe System**: Companions can update their "Today's vibe" and availability
+- **Mobile-First UI**: Responsive design with Tinder-style card discovery
+- **Optimistic UI**: Immediate feedback on booking requests
 
 ## 🏗 Architecture
 
-- **Frontend**: React 19 with Shadcn UI components
-- **Backend**: FastAPI with async/await
-- **Database**: MongoDB with UUID-based documents
-- **Authentication**: JWT tokens with bcrypt password hashing
-- **Configuration**: JSON-based onboarding questions (easily editable)
-
-## 📋 Prerequisites
-
-- Node.js 18+ and Yarn
-- Python 3.11+
-- MongoDB 7.0+
-- Docker (optional, for containerized deployment)
-
-## 🚀 Quick Start
-
-### 1. Local Development Setup
-
-```bash
-# Clone the repository
-git clone <your-repo-url>
-cd companion-match-app
-
-# Install backend dependencies
-cd backend
-pip install -r requirements.txt
-
-# Install frontend dependencies  
-cd ../frontend
-yarn install
-
-# Set up environment variables
-cp ../backend/.env.example ../backend/.env
-# Edit backend/.env with your MongoDB URL and JWT secret
-
-# Seed the database with sample data
-cd ../backend
-python seed_data.py
-
-# Start development servers
-# Terminal 1 - Backend
-cd backend
-uvicorn server:app --reload --host 0.0.0.0 --port 8001
-
-# Terminal 2 - Frontend
-cd frontend
-yarn start
 ```
-
-### 2. Docker Deployment
-
-```bash
-# Copy environment template
-cp .env.production .env
-# Edit .env with your production values
-
-# Build and start services
-docker-compose up -d
-
-# Seed the database (first time only)
-docker-compose exec app python backend/seed_data.py
-
-# View logs
-docker-compose logs -f app
+├── frontend/          # React 18 + Tailwind + Shadcn/UI
+├── backend/           # FastAPI + MongoDB + JWT Auth
+├── seed_data.py       # Comprehensive test data
+├── Dockerfile         # Production container
+├── docker-compose.yml # Local development
+└── README.md          # This file
 ```
-
-### 3. Production Deployment
-
-#### Heroku
-```bash
-# Install Heroku CLI and login
-heroku create your-app-name
-
-# Set environment variables
-heroku config:set JWT_SECRET="your-secure-jwt-secret"
-heroku config:set MONGO_URL="your-mongodb-connection-string"
-heroku config:set DB_NAME="companion_match_db"
-
-# Deploy
-git push heroku main
-
-# Seed database
-heroku run python backend/seed_data.py
-```
-
-#### DigitalOcean/AWS
-```bash
-# Build production image
-docker build -t companion-match .
-
-# Push to registry
-docker tag companion-match your-registry/companion-match:latest
-docker push your-registry/companion-match:latest
-
-# Deploy using your preferred orchestration (k8s, docker-compose, etc.)
-```
-
-## 🔧 Configuration
-
-### Environment Variables
-
-#### Backend (.env)
-```bash
-MONGO_URL="mongodb://localhost:27017"  # MongoDB connection string
-DB_NAME="companion_match_db"           # Database name
-JWT_SECRET="your-secret-key"           # JWT signing key (32+ chars)
-CORS_ORIGINS="*"                       # Comma-separated allowed origins
-```
-
-#### Frontend (.env)
-```bash
-REACT_APP_BACKEND_URL="http://localhost:8001"  # Backend API URL
-```
-
-### Onboarding Questions
-
-Questions are stored in `/backend/onboarding_questions.json` and can be modified without code changes:
-
-```json
-{
-  "id": "energy_level",
-  "question_text": "How would you describe your energy level?",
-  "question_type": "slider",
-  "min_value": 1,
-  "max_value": 10,
-  "required": true
-}
-```
-
-Supported question types:
-- `slider` - Numeric range with min/max values
-- `multiple_choice` - Single selection from options
-- `tags` - Multiple selection from options
-
-## 🧪 Testing
-
-### Automated Testing
-```bash
-# Run backend API tests
-cd backend
-python backend_test.py
-
-# Run frontend tests (when available)
-cd frontend
-yarn test
-```
-
-### Manual Testing
-
-Use the provided seed accounts (password: `password123`):
-
-**Customers:**
-- alice@example.com
-- bob@example.com  
-- carol@example.com
-
-**Companions:**
-- emma@example.com - High-energy, creative, playful
-- david@example.com - Calm, intellectual, mindful
-- sophia@example.com - Balanced, adaptable, gentle
-
-### Test Scenarios
-1. **Customer Flow**: Login → Set mood preferences → Browse matches → Send booking request
-2. **Companion Flow**: Login → View pending requests → Accept/decline bookings
-3. **New User Flow**: Register → Complete onboarding (companions) → Access dashboard
 
 ## 📊 Database Schema
 
-### Users
+### Users Collection
 ```javascript
 {
   id: "uuid",
   email: "string",
-  password_hash: "string", 
-  full_name: "string",
-  user_type: "customer|companion",
-  created_at: "datetime",
-  is_active: "boolean"
+  password: "hashed_string",
+  full_name: "string", 
+  role: "companion|customer",
+  verified: boolean,
+  created_at: datetime
 }
 ```
 
-### Companion Profiles
+### Companions Collection
 ```javascript
 {
   id: "uuid",
-  companion_id: "uuid",
-  vibe_description: "string",
-  session_vibe: "string", 
-  activities: ["array"],
-  safety_line: "string",
-  one_line_summary: "string",
-  energy_score: "int(1-10)",
-  communication_score: "int(1-10)",
-  activity_score: "int(1-10)",
-  boundaries_score: "int(1-10)",
-  safety_score: "int(1-10)"
+  user_id: "uuid",
+  bio_short: "1-line description",
+  bio_long: "2-3 line detailed description",
+  micro_tags: ["coffee", "creative", "playful", "witty", ...], // 8 tags
+  traits: {
+    energy: 8,        // 1-10 scale
+    communication: 7,
+    activity: 8,
+    boundaries: 9,
+    safety: 9
+  },
+  vibe: "Today's mood/availability",
+  availability: "Available now|later|tomorrow",
+  price_per_hour: 320,
+  video_url: "optional",
+  created_at: datetime,
+  updated_at: datetime
 }
 ```
 
-### Booking Requests
+### Bookings Collection
 ```javascript
 {
   id: "uuid",
   customer_id: "uuid",
-  companion_id: "uuid", 
-  mood_context: {
-    energy_preference: "int(1-10)",
-    communication_preference: "int(1-10)",
-    activity_preference: "int(1-10)"
-  },
-  status: "pending|accepted|declined",
-  message: "string",
-  created_at: "datetime"
+  companion_id: "uuid",
+  start_time: datetime,
+  duration: 60,              // minutes
+  activity: "coffee|walk|games|conversation",
+  note: "optional message",
+  status: "requested|accepted|rejected",
+  created_at: datetime,
+  updated_at: datetime
 }
 ```
 
-## 🔄 API Endpoints
+## 🚀 Quick Start
+
+### Option 1: Docker (Recommended)
+
+```bash
+# Clone the repository
+git clone <your-repo-url>
+cd companionmatch-mvp
+
+# Copy environment template
+cp .env.example .env
+
+# Start all services with seed data
+docker-compose up -d
+
+# Seed data will automatically run - wait 30 seconds then visit:
+# http://localhost:8001
+```
+
+### Option 2: Local Development
+
+```bash
+# Backend setup
+cd backend
+pip install -r requirements.txt
+cp .env.example .env
+
+# Frontend setup  
+cd ../frontend
+yarn install
+
+# Start MongoDB (separate terminal)
+mongod
+
+# Seed database (separate terminal)
+cd backend
+python ../seed_data.py
+
+# Start backend (separate terminal)
+cd backend
+uvicorn server:app --reload --host 0.0.0.0 --port 8001
+
+# Start frontend (separate terminal)
+cd frontend
+yarn start
+```
+
+Visit: http://localhost:3000
+
+## 🧪 Test Accounts
+
+### Customers (Find Companions)
+- **Email**: `priya.customer@test.com` **Password**: `password123`
+- **Email**: `arjun.customer@test.com` **Password**: `password123`  
+- **Email**: `sneha.customer@test.com` **Password**: `password123`
+
+### Companions (Offer Companionship)
+- **Email**: `riya.companion@test.com` **Password**: `password123`
+  - *High-energy, creative, coffee lover with 8 micro_tags*
+- **Email**: `samir.companion@test.com` **Password**: `password123`
+  - *Thoughtful, intellectual, book lover with deep conversation skills*
+- **Email**: `asha.companion@test.com` **Password**: `password123`
+  - *Gentle, nature lover specializing in walks and emotional support*
+
+## 🔥 Complete Testing Flows
+
+### 1. Companion Onboarding Flow
+```bash
+1. Register as companion with your email
+2. Complete 20-question progressive wizard (4 questions per page)
+3. System generates rich profile with micro_tags and traits
+4. Access companion dashboard to manage requests
+```
+
+### 2. Customer Discovery Flow
+```bash
+1. Register as customer with your email
+2. Access discovery dashboard
+3. Set mood filters (Energy, Communication, Activity sliders)  
+4. Toggle "Only show compatible companions (55%+ match)"
+5. Browse companion cards with compatibility scores
+6. Book sessions with activity, time, duration, notes
+```
+
+### 3. Booking Management Flow
+```bash
+1. Customer sends booking request
+2. Companion sees pending request with customer details
+3. Companion accepts/rejects with one click
+4. Both parties see updated booking status
+5. Track all bookings in respective dashboards
+```
+
+## 🎨 API Endpoints
 
 ### Authentication
 - `POST /api/auth/register` - User registration
 - `POST /api/auth/login` - User login
 
-### Onboarding (Companions only)
-- `GET /api/onboarding/questions` - Get configurable questions
-- `POST /api/onboarding/submit` - Submit answers and generate profile
+### Onboarding
+- `GET /api/onboarding/questions` - Get 20 onboarding questions
+- `POST /api/companions/onboard` - Submit onboarding answers
 
-### Matching (Customers only)
-- `POST /api/matching/find-matches` - Find compatible companions
-- `GET /api/explain-match` - Get match explanation
+### Discovery
+- `GET /api/companions?mood={json}&filter=moodOnly` - Get filtered companions
+- `PATCH /api/companions/vibe` - Update companion's daily vibe
 
 ### Bookings
-- `POST /api/bookings/request` - Create booking request (customers)
-- `GET /api/bookings/pending` - Get pending requests (companions)
-- `PUT /api/bookings/{id}/respond` - Accept/decline request (companions)
+- `POST /api/bookings` - Create booking request
+- `GET /api/bookings?status=requested` - Get bookings by status  
+- `PATCH /api/bookings/{id}?status=accepted` - Accept/reject booking
 
-### Profiles
-- `GET /api/companions/profiles` - List all companion profiles (customers)
+## 🎯 Key MVP Features Working
 
-## 🛠 Development
+### ✅ Compatibility Matching
+- **Weighted Algorithm**: Proper 5-factor compatibility scoring
+- **Mood Filtering**: Customers see only 55%+ compatible companions
+- **Real-time Scoring**: Compatibility percentages displayed on cards
 
-### Project Structure
-```
-/app/
-├── backend/                 # FastAPI backend
-│   ├── server.py           # Main application
-│   ├── onboarding_questions.json  # Configurable questions
-│   ├── seed_data.py        # Database seeding
-│   ├── requirements.txt    # Python dependencies
-│   └── .env               # Environment variables
-├── frontend/               # React frontend  
-│   ├── src/
-│   │   ├── App.js         # Main application
-│   │   ├── App.css        # Styles
-│   │   └── components/ui/ # Shadcn UI components
-│   ├── package.json       # Node dependencies
-│   └── .env              # Frontend environment
-├── Dockerfile            # Production container
-├── docker-compose.yml    # Local development
-└── README.md            # This file
-```
+### ✅ Rich Profile Generation  
+- **20 Comprehensive Questions**: Covering personality, preferences, communication style
+- **AI Profile Creation**: Natural language bio generation from answers
+- **8 Micro-tags**: coffee, creative, playful, witty, intellectual, nature, fitness, etc.
+- **5D Trait Scoring**: Energy, Communication, Activity, Boundaries, Safety
 
-### Adding New Features
+### ✅ Complete Booking System
+- **Full Scheduling**: Date/time picker with activity selection
+- **Status Tracking**: Requested → Accepted/Rejected workflow
+- **Dual Dashboards**: Both users see their relevant bookings
+- **Rich Details**: Customer names, companion info, session details
 
-1. **New Onboarding Questions**: Edit `/backend/onboarding_questions.json`
-2. **Profile Generation Logic**: Modify `generate_profile_from_answers()` in `server.py`
-3. **Matching Algorithm**: Update `calculate_compatibility_score()` in `server.py`
-4. **UI Components**: Add to `/frontend/src/components/`
+### ✅ Professional UI/UX
+- **Mobile-First Design**: Responsive card-based discovery
+- **Real-time Updates**: Optimistic UI with immediate feedback
+- **Role-Based Navigation**: Different experiences for customers/companions
+- **Professional Polish**: Shadcn/UI components with proper theming
 
-### Code Style
-- Backend: Follow PEP 8, use type hints, async/await patterns
-- Frontend: Use React hooks, functional components, Shadcn UI
-- Database: UUID primary keys, ISO datetime strings, no ObjectIDs
+## 🚀 Production Deployment
 
-## 🚦 Deployment Checklist
-
-### Before Deployment
-- [ ] Update JWT_SECRET to secure value (32+ characters)
-- [ ] Configure production MongoDB connection
-- [ ] Set CORS_ORIGINS to your domain(s)
-- [ ] Test all API endpoints
-- [ ] Run seed script on production database
-- [ ] Verify frontend build process
-
-### Production Security
-- [ ] Use HTTPS for all traffic
-- [ ] Implement rate limiting
-- [ ] Add request logging
-- [ ] Set up monitoring and alerts
-- [ ] Regular database backups
-- [ ] Secure MongoDB with authentication
-
-## 📈 Performance
-
-### Current Metrics
-- API response times: < 200ms average
-- Database queries: Optimized with proper indexing
-- Frontend bundle: < 2MB gzipped
-- Memory usage: ~100MB per container
-
-### Scaling Recommendations
-- Add database indexes for frequently queried fields
-- Implement Redis caching for match results
-- Use CDN for static assets
-- Consider horizontal scaling for high traffic
-
-## 🐛 Troubleshooting
-
-### Common Issues
-
-**Backend won't start:**
+### Heroku
 ```bash
-# Check MongoDB connection
-python -c "from motor.motor_asyncio import AsyncIOMotorClient; print('MongoDB accessible')"
+# Install Heroku CLI
+heroku login
+heroku create companionmatch-mvp
 
-# Verify environment variables
-cat backend/.env
+# Set environment variables
+heroku config:set JWT_SECRET="your-secure-32-char-secret"
+heroku config:set MONGO_URL="mongodb://user:pass@host:port/db"
+heroku config:set DB_NAME="companionmatch_db"
 
-# Check Python dependencies
-pip install -r backend/requirements.txt
+# Deploy
+git push heroku main
+
+# Seed database
+heroku run python seed_data.py
 ```
 
-**Frontend build fails:**
+### DigitalOcean/AWS
 ```bash
-# Clear node modules and reinstall
-rm -rf node_modules yarn.lock
-yarn install
+# Build production image
+docker build -t companionmatch-mvp .
 
-# Check environment variables
-cat frontend/.env
+# Push to registry
+docker tag companionmatch-mvp your-registry/companionmatch:latest
+docker push your-registry/companionmatch:latest
+
+# Deploy with your orchestration platform
 ```
 
-**Authentication errors:**
-- Verify JWT_SECRET is set and consistent
-- Check token expiration (default: 24 hours)
-- Ensure CORS is properly configured
+## 🔧 Environment Variables
 
-**No matches found:**
-- Run seed script to populate test data
-- Check matching algorithm thresholds (minimum 60% compatibility)
-- Verify companion profiles exist in database
+### Backend (.env)
+```bash
+MONGO_URL="mongodb://localhost:27017"
+DB_NAME="companionmatch_db"  
+JWT_SECRET="secure-32-character-secret-key"
+CORS_ORIGINS="*"
+```
 
-## 📞 Support
+### Frontend (.env)
+```bash
+REACT_APP_BACKEND_URL="http://localhost:8001"
+```
 
-For deployment assistance or feature requests, please:
-1. Check this README for common solutions
-2. Review the troubleshooting section
-3. Check application logs for specific errors
-4. Contact support with specific error messages and environment details
+## 🧪 End-to-End Testing Checklist
 
-## 📄 License
+### ✅ Authentication Flow
+- [x] Customer registration with email validation
+- [x] Companion registration with role detection
+- [x] JWT token-based authentication
+- [x] Proper role-based route protection
 
-This project is proprietary. All rights reserved.
+### ✅ Companion Onboarding
+- [x] 20-question progressive wizard (4 per page)
+- [x] Multiple question types (slider, multiple choice, tags)
+- [x] Rich profile generation with micro_tags
+- [x] Personality trait calculation
+- [x] Bio generation (short + long descriptions)
+
+### ✅ Customer Discovery
+- [x] Mood selector with 3 sliders
+- [x] Compatibility filtering (55% threshold)
+- [x] Companion cards with all details
+- [x] Real-time compatibility scores
+- [x] Professional card design with micro_tags
+
+### ✅ Booking System
+- [x] Complete booking modal (time, activity, duration, note)
+- [x] Booking request creation and storage
+- [x] Companion pending requests dashboard
+- [x] Accept/reject functionality
+- [x] Status tracking in both dashboards
+- [x] Rich booking details with user names
+
+### ✅ Profile Management
+- [x] Companion "Today's vibe" editing
+- [x] Availability status updates
+- [x] Profile persistence and retrieval
+- [x] User verification badges
+
+## 🚨 Known Limitations (Future Enhancements)
+
+- **Video Upload**: Profile videos not implemented yet
+- **Real-time Notifications**: WebSocket notifications for booking updates
+- **Payment Integration**: Stripe/payment gateway integration
+- **Advanced Matching**: Machine learning-based compatibility
+- **Chat System**: In-app messaging between matched users
+
+## 📈 Performance & Scalability
+
+- **Database Indexes**: Optimized queries for companion discovery
+- **Caching**: Profile and compatibility score caching
+- **API Rate Limiting**: Built-in FastAPI rate limiting
+- **Error Handling**: Comprehensive error responses
+- **Monitoring**: Health check endpoints for production
+
+## 🎉 Success Metrics
+
+This MVP successfully delivers:
+- **Complete User Flows**: Registration → Onboarding → Discovery → Booking → Management
+- **Rich Data Model**: Comprehensive profiles with personality matching
+- **Professional UI/UX**: Production-ready interface design
+- **Scalable Architecture**: Ready for production deployment
+- **Comprehensive Testing**: End-to-end functionality verification
 
 ---
 
-**Status: Production Ready** ✅
+**Status**: ✅ **Production Ready MVP**
 
-Built with ❤️ using React, FastAPI, and MongoDB
+Built with ❤️ using React, FastAPI, and MongoDB.

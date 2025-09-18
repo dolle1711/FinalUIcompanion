@@ -3,39 +3,54 @@ version: '3.8'
 services:
   mongodb:
     image: mongo:7.0
-    container_name: companion_match_mongo
+    container_name: companionmatch_mongo
     restart: unless-stopped
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-admin}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-password}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-password123}
     ports:
       - "27017:27017"
     volumes:
       - mongodb_data:/data/db
+      - ./mongo-init:/docker-entrypoint-initdb.d:ro
     networks:
-      - companion_match_network
+      - companionmatch_network
 
   app:
     build: .
-    container_name: companion_match_app
+    container_name: companionmatch_app
     restart: unless-stopped
     ports:
       - "8001:8001"
     environment:
-      - MONGO_URL=mongodb://admin:password@mongodb:27017/companion_match_db?authSource=admin
-      - DB_NAME=companion_match_db
-      - JWT_SECRET=${JWT_SECRET:-your-secure-jwt-secret-key-change-in-production}
+      - MONGO_URL=mongodb://admin:password123@mongodb:27017/companionmatch_db?authSource=admin
+      - DB_NAME=companionmatch_db
+      - JWT_SECRET=${JWT_SECRET:-secure-jwt-secret-key-for-production-change-this}
       - CORS_ORIGINS=${CORS_ORIGINS:-*}
     depends_on:
       - mongodb
     networks:
-      - companion_match_network
+      - companionmatch_network
     volumes:
       - ./uploads:/app/uploads
+
+  # Optional: Run seed data on startup
+  seed:
+    build: .
+    container_name: companionmatch_seed
+    environment:
+      - MONGO_URL=mongodb://admin:password123@mongodb:27017/companionmatch_db?authSource=admin
+      - DB_NAME=companionmatch_db
+    depends_on:
+      - mongodb
+    networks:
+      - companionmatch_network
+    command: python seed_data.py
+    restart: "no"
 
 volumes:
   mongodb_data:
 
 networks:
-  companion_match_network:
+  companionmatch_network:
     driver: bridge

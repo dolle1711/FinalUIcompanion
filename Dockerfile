@@ -28,7 +28,7 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy backend requirements
-COPY backend/requirements.txt .
+COPY backend/requirements.txt ./
 
 # Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
@@ -39,8 +39,8 @@ COPY backend/ ./backend/
 # Copy built frontend from previous stage
 COPY --from=frontend-builder /app/frontend/build ./frontend/build
 
-# Create uploads directory
-RUN mkdir -p ./uploads
+# Copy seed data script
+COPY seed_data.py ./
 
 # Expose port
 EXPOSE 8001
@@ -49,5 +49,9 @@ EXPOSE 8001
 ENV PYTHONPATH=/app
 ENV PORT=8001
 
-# Start command
+# Health check
+HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
+  CMD curl -f http://localhost:8001/health || exit 1
+
+# Start command - run both backend and serve frontend
 CMD ["uvicorn", "backend.server:app", "--host", "0.0.0.0", "--port", "8001"]
