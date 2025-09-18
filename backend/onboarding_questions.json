@@ -1,0 +1,247 @@
+[
+  {
+    "id": "energy_level",
+    "question_text": "How would you describe your typical energy level throughout the day?",
+    "question_type": "slider",
+    "min_value": 1,
+    "max_value": 10,
+    "required": true
+  },
+  {
+    "id": "communication_style",
+    "question_text": "What's your preferred communication style when connecting with others?",
+    "question_type": "multiple_choice",
+    "options": [
+      {"value": "direct", "label": "Direct and straightforward - I appreciate honesty"},
+      {"value": "gentle", "label": "Gentle and nurturing - I prefer soft approaches"},
+      {"value": "playful", "label": "Playful and humorous - I love to laugh and joke"},
+      {"value": "intellectual", "label": "Deep and intellectual - I enjoy meaningful discussions"}
+    ],
+    "required": true
+  },
+  {
+    "id": "preferred_activities",
+    "question_text": "What types of activities do you enjoy most during social time?",
+    "question_type": "tags",
+    "options": [
+      {"value": "conversation", "label": "Deep conversation & storytelling"},
+      {"value": "games", "label": "Games, puzzles & mental challenges"},
+      {"value": "creative", "label": "Creative activities & artistic expression"},
+      {"value": "physical", "label": "Physical activities & movement"},
+      {"value": "learning", "label": "Learning new things together"},
+      {"value": "relaxation", "label": "Quiet relaxation & mindfulness"},
+      {"value": "adventure", "label": "Adventure & trying new experiences"}
+    ],
+    "required": true
+  },
+  {
+    "id": "social_comfort_level",
+    "question_text": "How comfortable are you in social situations?",
+    "question_type": "slider",
+    "min_value": 1,
+    "max_value": 10,
+    "required": true
+  },
+  {
+    "id": "preferred_session_length",
+    "question_text": "What's your ideal session length for meaningful connection?",
+    "question_type": "multiple_choice",
+    "options": [
+      {"value": "short", "label": "30-60 minutes - Quality over quantity"},
+      {"value": "medium", "label": "1-2 hours - Balanced and comfortable"},
+      {"value": "long", "label": "2+ hours - Deep dive conversations"},
+      {"value": "flexible", "label": "Flexible - Depends on the flow"}
+    ],
+    "required": true
+  },
+  {
+    "id": "emotional_support_style",
+    "question_text": "How do you prefer to provide emotional support?",
+    "question_type": "multiple_choice",
+    "options": [
+      {"value": "listening", "label": "Active listening - I'm here to hear you"},
+      {"value": "advice", "label": "Practical advice - Let's solve this together"},
+      {"value": "distraction", "label": "Positive distraction - Let's focus on something uplifting"},
+      {"value": "empathy", "label": "Emotional empathy - I feel with you"}
+    ],
+    "required": true
+  },
+  {
+    "id": "boundary_flexibility",
+    "question_text": "How do you handle boundaries and personal limits?",
+    "question_type": "slider",
+    "min_value": 1,
+    "max_value": 10,
+    "required": true
+  },
+  {
+    "id": "interest_areas",
+    "question_text": "What topics or areas are you most passionate about?",
+    "question_type": "tags",
+    "options": [
+      {"value": "technology", "label": "Technology & Innovation"},
+      {"value": "arts", "label": "Arts & Culture"},
+      {"value": "wellness", "label": "Health & Wellness"},
+      {"value": "travel", "label": "Travel & Adventure"},
+      {"value": "books", "label": "Books & Literature"},
+      {"value": "music", "label": "Music & Entertainment"},
+      {"value": "food", "label": "Food & Cooking"},
+      {"value": "nature", "label": "Nature & Environment"},
+      {"value": "spirituality", "label": "Spirituality & Philosophy"},
+      {"value": "business", "label": "Business & Entrepreneurship"}
+    ],
+    "required": true
+  },
+  {
+    "id": "conflict_resolution_style",
+    "question_text": "How do you typically handle disagreements or conflicts?",
+    "question_type": "multiple_choice", 
+    "options": [
+      {"value": "collaborative", "label": "Collaborative - Let's work together to find a solution"},
+      {"value": "diplomatic", "label": "Diplomatic - I seek harmony and compromise"},
+      {"value": "direct", "label": "Direct - I address issues head-on"},
+      {"value": "avoidant", "label": "Avoidant - I prefer to step back and cool down first"}
+    ],
+    "required": true
+  },
+  {
+    "id": "availability_preference",
+    "question_text": "When are you typically most available and energetic for sessions?",
+    "question_type": "tags",
+    "options": [
+      {"value": "morning", "label": "Morning (6AM - 12PM)"},
+      {"value": "afternoon", "label": "Afternoon (12PM - 6PM)"},
+      {"value": "evening", "label": "Evening (6PM - 10PM)"},
+      {"value": "night", "label": "Late Night (10PM - 2AM)"},
+      {"value": "weekends", "label": "Weekends"},
+      {"value": "weekdays", "label": "Weekdays"}
+    ],
+    "required": true
+  },
+  {
+    "id": "personal_growth_focus",
+    "question_text": "What aspects of personal growth do you find most fulfilling to explore with others?",
+    "question_type": "tags",
+    "options": [
+      {"value": "self_awareness", "label": "Self-awareness & reflection"},
+      {"value": "relationships", "label": "Relationships & connection"},
+      {"value": "career", "label": "Career & professional development"},
+      {"value": "creativity", "label": "Creativity & self-expression"},
+      {"value": "mindfulness", "label": "Mindfulness & presence"},
+      {"value": "confidence", "label": "Confidence & self-esteem"},
+      {"value": "communication", "label": "Communication skills"}
+    ],
+    "required": true
+  },
+  {
+    "id": "humor_style",
+    "question_text": "What's your sense of humor like?",
+    "question_type": "multiple_choice",
+    "options": [
+      {"value": "witty", "label": "Witty & clever - I love wordplay and quick thinking"},
+      {"value": "silly", "label": "Silly & playful - I enjoy lighthearted fun"},
+      {"value": "dry", "label": "Dry & sarcastic - Subtle humor is my style"},
+      {"value": "warm", "label": "Warm & gentle - I prefer kind, inclusive humor"},
+      {"value": "storytelling", "label": "Storytelling - I love sharing funny experiences"}
+    ],
+    "required": true
+  },
+  {
+    "id": "listening_preference",
+    "question_text": "How do you prefer people to listen to you?",
+    "question_type": "multiple_choice",
+    "options": [
+      {"value": "active", "label": "Active engagement - Ask questions and dive deeper"},
+      {"value": "patient", "label": "Patient space - Let me think and process"},
+      {"value": "empathetic", "label": "Empathetic mirroring - Reflect my emotions back"},
+      {"value": "solution_focused", "label": "Solution-focused - Help me find answers"}
+    ],
+    "required": true
+  },
+  {
+    "id": "stress_management",
+    "question_text": "How do you typically help others (and yourself) manage stress?",
+    "question_type": "tags",
+    "options": [
+      {"value": "breathing", "label": "Breathing & relaxation techniques"},
+      {"value": "perspective", "label": "Reframing & perspective shifts"},
+      {"value": "physical", "label": "Physical activity & movement"},
+      {"value": "creative", "label": "Creative expression & art"},
+      {"value": "social", "label": "Social connection & sharing"},
+      {"value": "nature", "label": "Nature & outdoor time"},
+      {"value": "mindfulness", "label": "Mindfulness & meditation"}
+    ],
+    "required": true
+  },
+  {
+    "id": "cultural_sensitivity",
+    "question_text": "How comfortable are you discussing diverse cultural backgrounds and perspectives?",
+    "question_type": "slider",
+    "min_value": 1,
+    "max_value": 10,
+    "required": true
+  },
+  {
+    "id": "session_atmosphere",
+    "question_text": "What kind of atmosphere do you prefer to create in your sessions?",
+    "question_type": "multiple_choice",
+    "options": [
+      {"value": "calm", "label": "Calm & peaceful - A safe, serene space"},
+      {"value": "energetic", "label": "Energetic & dynamic - Exciting and engaging"},
+      {"value": "cozy", "label": "Cozy & intimate - Warm and personal connection"},
+      {"value": "professional", "label": "Professional & structured - Clear and purposeful"},
+      {"value": "spontaneous", "label": "Spontaneous & flexible - Go with the flow"}
+    ],
+    "required": true
+  },
+  {
+    "id": "meaningful_connection",
+    "question_text": "What makes a connection feel truly meaningful to you?",
+    "question_type": "tags",
+    "options": [
+      {"value": "vulnerability", "label": "Mutual vulnerability & openness"},
+      {"value": "shared_values", "label": "Shared values & beliefs"},
+      {"value": "growth", "label": "Mutual growth & learning"},
+      {"value": "authenticity", "label": "Authenticity & being genuine"},
+      {"value": "understanding", "label": "Deep understanding & empathy"},
+      {"value": "fun", "label": "Genuine fun & enjoyment together"},
+      {"value": "support", "label": "Mutual support & encouragement"}
+    ],
+    "required": true
+  },
+  {
+    "id": "personal_boundaries",
+    "question_text": "How important is it to clearly establish personal boundaries early in a connection?",
+    "question_type": "slider",
+    "min_value": 1,
+    "max_value": 10,
+    "required": true
+  },
+  {
+    "id": "feedback_style",
+    "question_text": "How do you prefer to give and receive feedback?",
+    "question_type": "multiple_choice",
+    "options": [
+      {"value": "gentle", "label": "Gentle & encouraging - Focus on positives"},
+      {"value": "direct", "label": "Direct & honest - Tell me straight"},
+      {"value": "balanced", "label": "Balanced approach - Mix of praise and suggestions"},
+      {"value": "questioning", "label": "Through questions - Help me discover insights"}
+    ],
+    "required": true
+  },
+  {
+    "id": "companion_goals",
+    "question_text": "What do you hope to achieve as a companion?",
+    "question_type": "tags",
+    "options": [
+      {"value": "help_others", "label": "Help others feel less alone"},
+      {"value": "meaningful_work", "label": "Do meaningful, fulfilling work"},
+      {"value": "personal_growth", "label": "Continue my own personal growth"},
+      {"value": "human_connection", "label": "Create genuine human connections"},
+      {"value": "positive_impact", "label": "Make a positive impact in people's lives"},
+      {"value": "financial_goals", "label": "Achieve financial goals"},
+      {"value": "skill_development", "label": "Develop my communication and empathy skills"}
+    ],
+    "required": true
+  }
+]

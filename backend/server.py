@@ -1,15 +1,18 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field
-from typing import List
+from pydantic import BaseModel, Field, EmailStr
+from typing import List, Optional, Dict, Any
 import uuid
-from datetime import datetime
-
+from datetime import datetime, timezone
+import bcrypt
+import jwt
+import json
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,38 +22,482 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
-app = FastAPI()
+# JWT Configuration
+JWT_SECRET = os.environ.get('JWT_SECRET', 'your-secret-key-here')
+JWT_ALGORITHM = 'HS256'
 
-# Create a router with the /api prefix
+# Create the main app
+app = FastAPI(title="Companion Matching App", version="1.0.0")
 api_router = APIRouter(prefix="/api")
 
+# Security
+security = HTTPBearer()
 
-# Define Models
-class StatusCheck(BaseModel):
+# --- MODELS ---
+
+# User Models
+class UserType(str):
+    COMPANION = "companion"
+    CUSTOMER = "customer"
+
+class UserBase(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    email: EmailStr
+    full_name: str
+    user_type: str  # "companion" or "customer"
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    is_active: bool = True
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class UserCreate(BaseModel):
+    email: EmailStr
+    password: str
+    full_name: str
+    user_type: str
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
+class User(UserBase):
+    pass
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str
+    user: User
+
+# Onboarding Question Models
+class QuestionOption(BaseModel):
+    value: str
+    label: str
+
+class OnboardingQuestion(BaseModel):
+    id: str
+    question_text: str
+    question_type: str  # "slider", "multiple_choice", "tags"
+    options: Optional[List[QuestionOption]] = None
+    min_value: Optional[int] = None
+    max_value: Optional[int] = None
+    required: bool = True
+
+class OnboardingAnswer(BaseModel):
+    question_id: str
+    answer: Any  # Can be int, str, or List[str] depending on question type
+
+class OnboardingResponse(BaseModel):
+    companion_id: str
+    answers: List[OnboardingAnswer]
+    completed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+# Companion Profile Models
+class CompanionProfile(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    companion_id: str
+    vibe_description: str
+    session_vibe: str
+    activities: List[str]
+    safety_line: str
+    one_line_summary: str
+    energy_score: int  # 1-10
+    communication_score: int  # 1-10
+    activity_score: int  # 1-10
+    boundaries_score: int  # 1-10
+    safety_score: int  # 1-10
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+# Customer Models
+class CustomerMood(BaseModel):
+    energy_preference: int  # 1-10
+    communication_preference: int  # 1-10
+    activity_preference: int  # 1-10
+
+class BookingRequest(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    customer_id: str
+    companion_id: str
+    mood_context: CustomerMood
+    message: Optional[str] = None
+    status: str = "pending"  # "pending", "accepted", "declined", "completed"
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+# Match Explanation Model
+class MatchExplanation(BaseModel):
+    companion_id: str
+    customer_mood: CustomerMood
+    compatibility_score: float
+    explanation: str
+    score_breakdown: Dict[str, float]
+
+# --- HELPER FUNCTIONS ---
+
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+
+def verify_password(password: str, hashed: str) -> bool:
+    return bcrypt.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
+
+def create_access_token(user_id: str, user_type: str) -> str:
+    payload = {
+        "user_id": user_id,
+        "user_type": user_type,
+        "exp": datetime.now(timezone.utc).timestamp() + 86400  # 24 hours
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    try:
+        token = credentials.credentials
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        user_id = payload.get("user_id")
+        user_type = payload.get("user_type")
+        
+        if not user_id:
+            raise HTTPException(status_code=401, detail="Invalid token")
+            
+        user = await db.users.find_one({"id": user_id, "is_active": True})
+        if not user:
+            raise HTTPException(status_code=401, detail="User not found")
+            
+        return User(**user)
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+def load_onboarding_questions() -> List[OnboardingQuestion]:
+    """Load onboarding questions from JSON config"""
+    config_path = ROOT_DIR / "onboarding_questions.json"
+    if not config_path.exists():
+        # Create default questions if file doesn't exist
+        default_questions = [
+            {
+                "id": "energy_level",
+                "question_text": "How would you describe your typical energy level?",
+                "question_type": "slider",
+                "min_value": 1,
+                "max_value": 10,
+                "required": True
+            },
+            {
+                "id": "communication_style", 
+                "question_text": "What's your preferred communication style?",
+                "question_type": "multiple_choice",
+                "options": [
+                    {"value": "direct", "label": "Direct and straightforward"},
+                    {"value": "gentle", "label": "Gentle and nurturing"},
+                    {"value": "playful", "label": "Playful and humorous"},
+                    {"value": "intellectual", "label": "Deep and intellectual"}
+                ],
+                "required": True
+            },
+            {
+                "id": "preferred_activities",
+                "question_text": "What activities do you enjoy most?",
+                "question_type": "tags",
+                "options": [
+                    {"value": "conversation", "label": "Deep conversation"},
+                    {"value": "games", "label": "Games & puzzles"},
+                    {"value": "creative", "label": "Creative activities"},
+                    {"value": "physical", "label": "Physical activities"},
+                    {"value": "learning", "label": "Learning together"}
+                ],
+                "required": True
+            }
+        ]
+        
+        with open(config_path, 'w') as f:
+            json.dump(default_questions, f, indent=2)
+    
+    with open(config_path, 'r') as f:
+        questions_data = json.load(f)
+    
+    return [OnboardingQuestion(**q) for q in questions_data]
+
+def generate_profile_from_answers(answers: List[OnboardingAnswer]) -> Dict[str, Any]:
+    """Generate companion profile from onboarding answers - rule-based system"""
+    answer_dict = {answer.question_id: answer.answer for answer in answers}
+    
+    # Extract key scores
+    energy_score = answer_dict.get("energy_level", 5)
+    
+    # Communication style mapping
+    comm_styles = {
+        "direct": 8,
+        "gentle": 6,
+        "playful": 9,
+        "intellectual": 7
+    }
+    communication_score = comm_styles.get(answer_dict.get("communication_style"), 6)
+    
+    # Activity preference mapping
+    activities = answer_dict.get("preferred_activities", [])
+    if isinstance(activities, str):
+        activities = [activities]
+    
+    activity_score = len(activities) + 3  # Base score plus activity diversity
+    
+    # Generate descriptions
+    vibe_description = f"A {'high-energy' if energy_score >= 7 else 'calm and centered'} companion who brings {'dynamic enthusiasm' if energy_score >= 8 else 'steady presence'} to every interaction."
+    
+    session_vibe = f"Expect {'animated discussions and active engagement' if energy_score >= 7 else 'thoughtful conversations and peaceful connection'}."
+    
+    one_line_summary = f"{'Energetic' if energy_score >= 7 else 'Peaceful'} companion perfect for {'adventure and excitement' if energy_score >= 7 else 'deep connection and relaxation'}."
+    
+    return {
+        "vibe_description": vibe_description,
+        "session_vibe": session_vibe,
+        "activities": activities if isinstance(activities, list) else [activities],
+        "safety_line": "Your comfort and boundaries are my top priority.",
+        "one_line_summary": one_line_summary,
+        "energy_score": int(energy_score),
+        "communication_score": int(communication_score),
+        "activity_score": min(int(activity_score), 10),
+        "boundaries_score": 8,  # Default high for safety
+        "safety_score": 9  # Default high for safety
+    }
+
+def calculate_compatibility_score(companion_profile: CompanionProfile, customer_mood: CustomerMood) -> tuple[float, Dict[str, float]]:
+    """Calculate compatibility score with weighted factors"""
+    # Weights
+    weights = {
+        "energy": 0.25,
+        "communication": 0.25,
+        "activity": 0.20,
+        "boundaries": 0.20,
+        "safety": 0.10
+    }
+    
+    # Calculate individual scores (higher = better match)
+    energy_match = 1 - abs(companion_profile.energy_score - customer_mood.energy_preference) / 10
+    comm_match = 1 - abs(companion_profile.communication_score - customer_mood.communication_preference) / 10
+    activity_match = 1 - abs(companion_profile.activity_score - customer_mood.activity_preference) / 10
+    
+    # Boundaries and safety are always positive factors
+    boundaries_score = companion_profile.boundaries_score / 10
+    safety_score = companion_profile.safety_score / 10
+    
+    # Weighted total
+    individual_scores = {
+        "energy": energy_match,
+        "communication": comm_match,
+        "activity": activity_match,
+        "boundaries": boundaries_score,
+        "safety": safety_score
+    }
+    
+    total_score = sum(score * weights[category] for category, score in individual_scores.items())
+    
+    return total_score, individual_scores
+
+# --- API ENDPOINTS ---
+
+@api_router.post("/auth/register", response_model=TokenResponse)
+async def register(user_data: UserCreate):
+    # Check if user exists
+    existing_user = await db.users.find_one({"email": user_data.email})
+    if existing_user:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    # Validate user type
+    if user_data.user_type not in ["companion", "customer"]:
+        raise HTTPException(status_code=400, detail="Invalid user type")
+    
+    # Create user
+    user_dict = user_data.dict()
+    user_dict["password"] = hash_password(user_data.password)
+    user_obj = User(**user_dict)
+    
+    await db.users.insert_one(user_obj.dict())
+    
+    # Create token
+    token = create_access_token(user_obj.id, user_obj.user_type)
+    
+    return TokenResponse(
+        access_token=token,
+        token_type="bearer",
+        user=user_obj
+    )
+
+@api_router.post("/auth/login", response_model=TokenResponse)
+async def login(login_data: UserLogin):
+    user_doc = await db.users.find_one({"email": login_data.email, "is_active": True})
+    if not user_doc or not verify_password(login_data.password, user_doc["password"]):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    user = User(**user_doc)
+    token = create_access_token(user.id, user.user_type)
+    
+    return TokenResponse(
+        access_token=token,
+        token_type="bearer", 
+        user=user
+    )
+
+@api_router.get("/onboarding/questions", response_model=List[OnboardingQuestion])
+async def get_onboarding_questions(current_user: User = Depends(get_current_user)):
+    if current_user.user_type != "companion":
+        raise HTTPException(status_code=403, detail="Only companions can access onboarding")
+    
+    return load_onboarding_questions()
+
+@api_router.post("/onboarding/submit")
+async def submit_onboarding(
+    response_data: OnboardingResponse,
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.user_type != "companion":
+        raise HTTPException(status_code=403, detail="Only companions can submit onboarding")
+    
+    if response_data.companion_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Cannot submit onboarding for another user")
+    
+    # Save onboarding response
+    await db.onboarding_responses.insert_one(response_data.dict())
+    
+    # Generate profile
+    profile_data = generate_profile_from_answers(response_data.answers)
+    profile_data["companion_id"] = current_user.id
+    
+    profile = CompanionProfile(**profile_data)
+    await db.companion_profiles.insert_one(profile.dict())
+    
+    return {"message": "Onboarding completed successfully", "profile_id": profile.id}
+
+@api_router.get("/companions/profiles", response_model=List[CompanionProfile])
+async def get_companion_profiles(current_user: User = Depends(get_current_user)):
+    if current_user.user_type != "customer":
+        raise HTTPException(status_code=403, detail="Only customers can view companion profiles")
+    
+    profiles = await db.companion_profiles.find().to_list(100)
+    return [CompanionProfile(**profile) for profile in profiles]
+
+@api_router.post("/matching/find-matches", response_model=List[MatchExplanation])
+async def find_matches(
+    customer_mood: CustomerMood,
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.user_type != "customer":
+        raise HTTPException(status_code=403, detail="Only customers can find matches")
+    
+    # Get all companion profiles
+    profiles = await db.companion_profiles.find().to_list(100)
+    matches = []
+    
+    for profile_doc in profiles:
+        profile = CompanionProfile(**profile_doc)
+        score, breakdown = calculate_compatibility_score(profile, customer_mood)
+        
+        # Only include good matches (score > 0.6)
+        if score > 0.6:
+            explanation = f"Great match! You both align well on energy levels and communication style. Compatibility score: {score:.1%}"
+            
+            matches.append(MatchExplanation(
+                companion_id=profile.companion_id,
+                customer_mood=customer_mood,
+                compatibility_score=score,
+                explanation=explanation,
+                score_breakdown=breakdown
+            ))
+    
+    # Sort by compatibility score
+    matches.sort(key=lambda x: x.compatibility_score, reverse=True)
+    return matches[:5]  # Return top 5 matches
+
+@api_router.post("/bookings/request", response_model=BookingRequest)
+async def create_booking_request(
+    booking_data: BookingRequest,
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.user_type != "customer":
+        raise HTTPException(status_code=403, detail="Only customers can create booking requests")
+    
+    if booking_data.customer_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Cannot create booking for another user")
+    
+    # Verify companion exists
+    companion = await db.users.find_one({"id": booking_data.companion_id, "user_type": "companion"})
+    if not companion:
+        raise HTTPException(status_code=404, detail="Companion not found")
+    
+    await db.booking_requests.insert_one(booking_data.dict())
+    return booking_data
+
+@api_router.get("/bookings/pending", response_model=List[BookingRequest])
+async def get_pending_bookings(current_user: User = Depends(get_current_user)):
+    if current_user.user_type != "companion":
+        raise HTTPException(status_code=403, detail="Only companions can view pending bookings")
+    
+    bookings = await db.booking_requests.find({
+        "companion_id": current_user.id,
+        "status": "pending"
+    }).to_list(100)
+    
+    return [BookingRequest(**booking) for booking in bookings]
+
+@api_router.put("/bookings/{booking_id}/respond")
+async def respond_to_booking(
+    booking_id: str,
+    response: str,  # "accepted" or "declined"
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.user_type != "companion":
+        raise HTTPException(status_code=403, detail="Only companions can respond to bookings")
+    
+    if response not in ["accepted", "declined"]:
+        raise HTTPException(status_code=400, detail="Invalid response")
+    
+    result = await db.booking_requests.update_one(
+        {"id": booking_id, "companion_id": current_user.id},
+        {"$set": {"status": response}}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Booking not found")
+    
+    return {"message": f"Booking {response} successfully"}
+
+@api_router.get("/explain-match")
+async def explain_match(
+    companion_id: str,
+    energy_pref: int,
+    comm_pref: int,
+    activity_pref: int,
+    current_user: User = Depends(get_current_user)
+):
+    profile_doc = await db.companion_profiles.find_one({"companion_id": companion_id})
+    if not profile_doc:
+        raise HTTPException(status_code=404, detail="Companion profile not found")
+    
+    profile = CompanionProfile(**profile_doc)
+    customer_mood = CustomerMood(
+        energy_preference=energy_pref,
+        communication_preference=comm_pref,
+        activity_preference=activity_pref
+    )
+    
+    score, breakdown = calculate_compatibility_score(profile, customer_mood)
+    
+    explanation = f"This match scored {score:.1%} compatibility based on: "
+    details = []
+    
+    if breakdown["energy"] > 0.8:
+        details.append("excellent energy alignment")
+    if breakdown["communication"] > 0.8:
+        details.append("great communication compatibility")
+    if breakdown["activity"] > 0.8:
+        details.append("shared activity interests")
+    
+    if not details:
+        details.append("balanced overall compatibility")
+    
+    explanation += ", ".join(details) + "."
+    
+    return MatchExplanation(
+        companion_id=companion_id,
+        customer_mood=customer_mood,
+        compatibility_score=score,
+        explanation=explanation,
+        score_breakdown=breakdown
+    )
 
 # Include the router in the main app
 app.include_router(api_router)
