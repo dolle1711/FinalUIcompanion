@@ -676,51 +676,58 @@ async def companion_onboard(
 
 @api_router.get("/companions")
 async def get_companions(
-    mood: Optional[str] = None,
-    filter: Optional[str] = None,
+    energy: Optional[int] = None,
+    communication: Optional[int] = None,
+    activity: Optional[int] = None,
+    onlyCompatible: Optional[bool] = False,
     current_user: User = Depends(get_current_user)
 ):
+    """Get companions with optional mood filtering and compatibility scoring"""
     if current_user.role != "customer":
         raise HTTPException(status_code=403, detail="Only customers can view companions")
     
     # Get all companion profiles
     companions = await db.companions.find().to_list(100)
     
-    # If mood filter is applied
-    if mood and filter == "moodOnly":
+    # Process companions with scoring if mood parameters provided
+    processed_companions = []
+    for comp_doc in companions:
         try:
-            # Parse mood as JSON: {"energy": 7, "communication": 8, "activity": 6}
-            mood_data = json.loads(mood) if isinstance(mood, str) else mood
-            customer_mood = CustomerMood(**mood_data)
+            companion = CompanionProfile(**comp_doc)
+            comp_dict = companion.dict()
             
-            # Filter companions with <55% compatibility
-            filtered_companions = []
-            for comp_doc in companions:
-                companion = CompanionProfile(**comp_doc)
-                compatibility = calculate_compatibility_score(companion.traits, customer_mood)
-                if compatibility >= 0.55:  # 55% threshold
-                    comp_dict = companion.dict()
-                    comp_dict["compatibility_score"] = compatibility
-                    filtered_companions.append(comp_dict)
+            # Calculate compatibility score if mood parameters provided
+            if energy is not None and communication is not None and activity is not None:
+                customer_mood = CustomerMood(
+                    energy=energy,
+                    communication=communication, 
+                    activity=activity
+                )
+                score = calculate_compatibility_score(companion.traits, customer_mood)
+                comp_dict["compatibility_score"] = round(score, 3)
+                
+                # Filter out incompatible companions if onlyCompatible=true
+                if onlyCompatible and score < 0.55:
+                    continue
+            else:
+                comp_dict["compatibility_score"] = None
             
-            # Sort by compatibility (highest first)
-            companions = sorted(filtered_companions, key=lambda x: x["compatibility_score"], reverse=True)
+            # Enrich with user details
+            user = await db.users.find_one({"id": companion.user_id})
+            if user:
+                comp_dict["name"] = user["full_name"]
+                comp_dict["verified"] = user.get("verified", False)
+                processed_companions.append(comp_dict)
+                
         except Exception as e:
-            # If mood parsing fails, return all companions
-            companions = [CompanionProfile(**comp).dict() for comp in companions]
-    else:
-        companions = [CompanionProfile(**comp).dict() for comp in companions]
+            # Skip invalid companions
+            continue
     
-    # Enrich with user details
-    enriched_companions = []
-    for comp in companions:
-        user = await db.users.find_one({"id": comp["user_id"]})
-        if user:
-            comp["name"] = user["full_name"]
-            comp["verified"] = user.get("verified", False)
-            enriched_companions.append(comp)
+    # Sort by compatibility score if available (highest first)
+    if energy is not None and communication is not None and activity is not None:
+        processed_companions.sort(key=lambda x: x.get("compatibility_score", 0), reverse=True)
     
-    return enriched_companions
+    return processed_companions
 
 @api_router.patch("/companions/vibe")
 async def update_companion_vibe(
