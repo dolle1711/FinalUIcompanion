@@ -661,7 +661,18 @@ async def companion_onboard(
     # Save profile
     await db.companions.insert_one(profile.dict())
     
-    return {"message": "Onboarding completed successfully", "profile_id": profile.id}
+    # Update user's onboarded status
+    await db.users.update_one(
+        {"id": current_user.id},
+        {"$set": {"onboarded": True, "updated_at": datetime.now(timezone.utc)}}
+    )
+    
+    return {
+        "message": "Onboarding completed successfully", 
+        "profile_id": profile.id,
+        "user_id": current_user.id,
+        "onboarded": True
+    }
 
 @api_router.get("/companions")
 async def get_companions(
