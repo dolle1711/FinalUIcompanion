@@ -858,6 +858,49 @@ async def update_booking_status(
     
     return {"message": f"Booking {status} successfully"}
 
+@api_router.post("/bookings/{booking_id}/accept")
+async def accept_booking(
+    booking_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.role != "companion":
+        raise HTTPException(status_code=403, detail="Only companions can accept bookings")
+    
+    result = await db.bookings.update_one(
+        {"id": booking_id, "companion_id": current_user.id},
+        {
+            "$set": {
+                "status": "accepted",
+                "updated_at": datetime.now(timezone.utc)
+            }
+        }
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Booking not found")
+    
+    return {"message": "Booking accepted successfully", "booking_id": booking_id, "status": "accepted"}
+
+@api_router.get("/users/me")
+async def get_current_user_profile(current_user: User = Depends(get_current_user)):
+    """Get current user's profile including onboarded status"""
+    return current_user
+
+@api_router.get("/companions/me")
+async def get_companion_profile(current_user: User = Depends(get_current_user)):
+    """Get current companion's profile"""
+    if current_user.role != "companion":
+        raise HTTPException(status_code=403, detail="Only companions can access this endpoint")
+    
+    # Get companion profile
+    profile = await db.companions.find_one({"user_id": current_user.id})
+    if not profile:
+        raise HTTPException(status_code=404, detail="Companion profile not found")
+    
+    # Remove MongoDB _id field
+    profile.pop('_id', None)
+    return profile
+
 # Include the router in the main app
 app.include_router(api_router)
 
