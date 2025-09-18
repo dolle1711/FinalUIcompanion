@@ -233,5 +233,7 @@ test_plan:
 agent_communication:
     - agent: "main"
       message: "Starting comprehensive testing of core booking flow and companion profile persistence. Database has been seeded with test data. Ready to test all API endpoints and frontend functionality."
+    - agent: "main"
+      message: "BACKEND FIXES IMPLEMENTED: Added onboarded flag to User model, fixed POST /api/companions/onboard to set onboarded=true, added GET /api/users/me and GET /api/companions/me endpoints, added POST /api/bookings/:id/accept endpoint, updated GET /api/companions with mood filtering and compatibility scoring. Ready for comprehensive testing."
     - agent: "testing"
       message: "✅ BACKEND TESTING COMPLETE - All 4 critical backend APIs are working perfectly! Fixed compatibility issue between seeded data (user_type) and API expectations (role). Complete booking flow tested: Customer creates booking → Companion views pending → Companion accepts → Both see confirmed booking. Profile generation creates rich companion profiles with traits, micro_tags, and descriptions. All tests passed (11/11 - 100% success rate). Backend APIs are production-ready."
