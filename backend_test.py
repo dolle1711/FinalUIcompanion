@@ -32,6 +32,8 @@ class CompanionMatchAPITester:
                 response = requests.post(url, json=data, headers=headers)
             elif method == 'PUT':
                 response = requests.put(url, json=data, headers=headers, params=params)
+            elif method == 'PATCH':
+                response = requests.patch(url, json=data, headers=headers, params=params)
 
             success = response.status_code == expected_status
             if success:
@@ -39,7 +41,7 @@ class CompanionMatchAPITester:
                 print(f"✅ Passed - Status: {response.status_code}")
                 try:
                     response_data = response.json()
-                    print(f"   Response: {json.dumps(response_data, indent=2)[:200]}...")
+                    print(f"   Response: {json.dumps(response_data, indent=2)[:300]}...")
                     return True, response_data
                 except:
                     return True, {}
