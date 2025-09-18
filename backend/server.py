@@ -368,6 +368,37 @@ async def get_onboarding_status(current_user: User = Depends(get_current_user)):
         "has_profile": profile is not None
     }
 
+class CompanionMoodUpdate(BaseModel):
+    energy_score: int = Field(ge=1, le=10)
+    communication_score: int = Field(ge=1, le=10)
+    activity_score: int = Field(ge=1, le=10)
+
+@api_router.put("/companion/update-mood")
+async def update_companion_mood(
+    mood_update: CompanionMoodUpdate,
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.user_type != "companion":
+        raise HTTPException(status_code=403, detail="Only companions can update their mood")
+    
+    # Update companion profile with new mood scores
+    result = await db.companion_profiles.update_one(
+        {"companion_id": current_user.id},
+        {
+            "$set": {
+                "energy_score": mood_update.energy_score,
+                "communication_score": mood_update.communication_score,
+                "activity_score": mood_update.activity_score,
+                "updated_at": datetime.now(timezone.utc)
+            }
+        }
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Companion profile not found")
+    
+    return {"message": "Mood updated successfully"}
+
 @api_router.post("/onboarding/submit")
 async def submit_onboarding(
     response_data: OnboardingResponse,
