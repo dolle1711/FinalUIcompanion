@@ -165,6 +165,78 @@ backend:
           agent: "testing"
           comment: "✅ PASSED - Comprehensive profile generation working perfectly. 20-question onboarding creates rich profiles with: bio_short ('High-energy playful and fun companion who loves walks, games'), bio_long (3-sentence description), micro_tags array (['walks', 'games', 'warm', 'food_culture', 'playful', 'great-listener', 'witty', 'coffee']), traits object with 5-dimension scoring (energy: 8, communication: 9, activity: 6, boundaries: 9, safety: 9), custom vibe messages. Onboarding answers saved to database with all 20 responses."
 
+  - task: "GET /api/users/me endpoint"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - NEW ENDPOINT working perfectly. Returns current user profile with onboarded flag. Tested with companion user - initially onboarded=false, after completing onboarding shows onboarded=true. Proper authentication required. Response includes all user fields: id, email, full_name, role, verified, onboarded, created_at."
+
+  - task: "GET /api/companions/me endpoint"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - NEW ENDPOINT working perfectly. Returns companion profile for companions only. Proper role-based authorization (403 for customers). Response includes complete profile: bio_short, bio_long, traits, micro_tags, vibe, availability, price_per_hour. Profile data persists correctly after onboarding."
+
+  - task: "POST /api/bookings/:id/accept endpoint"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - NEW DEDICATED ACCEPT ENDPOINT working perfectly. Companions can accept bookings via POST /api/bookings/{id}/accept. Proper authorization (only companions can accept). Returns booking_id and status='accepted'. Database correctly updates booking status from 'requested' to 'accepted'. Both customer and companion can see updated status."
+
+  - task: "GET /api/companions with mood filtering"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - ENHANCED ENDPOINT working perfectly. Mood filtering with parameters energy=8, communication=7, activity=6, onlyCompatible=true works correctly. Returns compatibility scores (e.g., 0.92 for highly compatible companions). Filters out incompatible companions when onlyCompatible=true. Proper customer-only authorization."
+
+  - task: "Onboarding persistence verification"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - ONBOARDING PERSISTENCE working perfectly. Complete flow tested: 1) Companion registers (onboarded=false), 2) Completes 20-question onboarding, 3) User.onboarded flag set to true in database, 4) Companion profile saved with all required fields (traits, micro_tags, bio_short, bio_long), 5) GET /api/users/me shows onboarded=true, 6) GET /api/companions/me returns saved profile."
+
+  - task: "Vibe update restrictions"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - VIBE RESTRICTIONS working perfectly. PATCH /api/companions/vibe properly restricted: 1) Customer attempts fail with 403 'Only companions can update vibe', 2) Companion attempts succeed with 200 'Vibe updated successfully'. Role-based authorization working correctly."
+
 frontend:
   - task: "Booking modal and request creation"
     implemented: true
