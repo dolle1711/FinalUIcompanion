@@ -70,7 +70,7 @@ class CompanionMatchAPITester:
                 "email": test_email,
                 "password": "TestPass123!",
                 "full_name": "Test Customer",
-                "user_type": "customer"
+                "role": "customer"
             }
         )
         if success and 'access_token' in response:
@@ -91,7 +91,7 @@ class CompanionMatchAPITester:
                 "email": test_email,
                 "password": "TestPass123!",
                 "full_name": "Test Companion",
-                "user_type": "companion"
+                "role": "companion"
             }
         )
         if success and 'access_token' in response:
