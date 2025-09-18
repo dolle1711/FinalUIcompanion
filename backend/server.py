@@ -320,11 +320,18 @@ async def register(user_data: UserCreate):
 @api_router.post("/auth/login", response_model=TokenResponse)
 async def login(login_data: UserLogin):
     user_doc = await db.users.find_one({"email": login_data.email, "is_active": True})
-    if not user_doc or "password" not in user_doc or not verify_password(login_data.password, user_doc["password"]):
+    
+    if not user_doc:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    if "password" not in user_doc:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    if not verify_password(login_data.password, user_doc["password"]):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
     # Remove password from user data before creating User object
-    user_data = {k: v for k, v in user_doc.items() if k != "password"}
+    user_data = {k: v for k, v in user_doc.items() if k != "password" and k != "_id"}
     user = User(**user_data)
     token = create_access_token(user.id, user.user_type)
     
