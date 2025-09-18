@@ -222,10 +222,10 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Create booking endpoint (POST /api/bookings)"
-    - "Get bookings endpoint (GET /api/bookings)"
-    - "Update booking status endpoint (PATCH /api/bookings/:id)"
-    - "Companion onboarding profile generation"
+    - "Booking modal and request creation"
+    - "Customer dashboard showing bookings"
+    - "Companion dashboard showing pending requests"
+    - "20-question onboarding wizard"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
