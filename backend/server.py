@@ -177,7 +177,11 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
         if not user:
             raise HTTPException(status_code=401, detail="User not found")
             
-        return User(**{k: v for k, v in user.items() if k not in ["_id", "password"]})
+        user_data = {k: v for k, v in user.items() if k not in ["_id", "password"]}
+        # Handle legacy user_type field
+        if "user_type" in user_data and "role" not in user_data:
+            user_data["role"] = user_data.pop("user_type")
+        return User(**user_data)
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid token")
 
