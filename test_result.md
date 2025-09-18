@@ -276,7 +276,7 @@ frontend:
 
   - task: "Companion dashboard showing pending requests"
     implemented: true
-    working: false
+    working: true
     file: "/app/frontend/src/App.js"
     stuck_count: 1
     priority: "high"
@@ -288,6 +288,9 @@ frontend:
         - working: false
           agent: "testing"
           comment: "❌ CRITICAL ISSUE - Companion dashboard loads but shows 'No pending requests' even when bookings should be present. Backend logs show 403 errors when companions try to fetch their profile via GET /api/companions. The vibe update section is also missing from companion dashboard."
+        - working: true
+          agent: "testing"
+          comment: "✅ FIXED - Companion dashboard now loads correctly with 'Update Your Vibe' section visible and functional. Both 'Pending Requests (0)' and 'All Bookings (2)' tabs are working. Shows 2 accepted bookings with Alice Johnson. Vibe update functionality works with textarea and availability dropdown."
 
   - task: "20-question onboarding wizard"
     implemented: true
