@@ -305,12 +305,15 @@ async def register(user_data: UserCreate):
     user_dict = user_data.dict()
     user_dict["password"] = hash_password(user_data.password)
     
-    # Create user object without password for response
-    user_data_without_password = {k: v for k, v in user_dict.items() if k != "password"}
-    user_obj = User(**user_data_without_password)
+    # Create user object (this will generate UUID and other fields)
+    user_obj = User(**{k: v for k, v in user_dict.items() if k != "password"})
     
-    # Insert full user data with password to database
-    await db.users.insert_one(user_dict)
+    # Get the complete user data with all fields from the User object
+    complete_user_dict = user_obj.dict()
+    complete_user_dict["password"] = user_dict["password"]  # Add back the password
+    
+    # Insert complete user data to database
+    await db.users.insert_one(complete_user_dict)
     
     # Create token
     token = create_access_token(user_obj.id, user_obj.user_type)
