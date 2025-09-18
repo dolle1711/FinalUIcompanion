@@ -286,8 +286,8 @@ class CompanionMatchAPITester:
 
     def test_explain_match(self):
         """Test match explanation endpoint"""
-        if not self.customer_token:
-            print("❌ No customer token available for explain match test")
+        if not self.customer_token or not self.companion_user:
+            print("❌ No customer token or companion user available for explain match test")
             return False
             
         headers = {
@@ -296,7 +296,7 @@ class CompanionMatchAPITester:
         }
         
         params = {
-            "companion_id": "emma-companion-id",  # This might need to be adjusted
+            "companion_id": self.companion_user['id'],
             "energy_pref": 7,
             "comm_pref": 8,
             "activity_pref": 6
