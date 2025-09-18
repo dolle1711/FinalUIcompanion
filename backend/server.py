@@ -45,6 +45,7 @@ class UserBase(BaseModel):
     full_name: str
     role: str  # companion or customer
     verified: bool = False
+    onboarded: bool = False
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class UserCreate(BaseModel):
