@@ -101,3 +101,123 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Fix core flows: booking + profile persistence. 1) Customer books companion → request appears in Customer dashboard under 'My requests' + 'Active bookings'. 2) Companion sees it in 'Pending requests' and can Accept/Reject. 3) After Accept → booking status = confirmed and visible in BOTH dashboards. 4) No more 'button freeze' after sending request. 5) After 20-question wizard → profile must be saved to DB with onboarding_answers, traits, micro_tags, generated description. 6) 'Failed to fetch booking' error must be resolved."
+
+backend:
+  - task: "Create booking endpoint (POST /api/bookings)"
+    implemented: true
+    working: "unknown"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "unknown"
+          agent: "main"
+          comment: "API endpoint exists in server.py, needs verification with actual test"
+
+  - task: "Get bookings endpoint (GET /api/bookings)"
+    implemented: true
+    working: "unknown"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "unknown"
+          agent: "main"
+          comment: "API endpoint exists with role-based filtering, needs verification"
+
+  - task: "Update booking status endpoint (PATCH /api/bookings/:id)"
+    implemented: true
+    working: "unknown"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "unknown"
+          agent: "main"
+          comment: "API endpoint exists for accept/reject functionality, needs verification"
+
+  - task: "Companion onboarding profile generation"
+    implemented: true
+    working: "unknown"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "unknown"
+          agent: "main"
+          comment: "Profile generation logic exists with traits, micro_tags, descriptions - needs verification"
+
+frontend:
+  - task: "Booking modal and request creation"
+    implemented: true
+    working: "unknown"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "unknown"
+          agent: "main"
+          comment: "Need to verify booking modal sends request and handles response correctly without button freeze"
+
+  - task: "Customer dashboard showing bookings"
+    implemented: true
+    working: "unknown"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "unknown"
+          agent: "main"
+          comment: "Dashboard exists with tabs, need to verify 'My requests' and 'Active bookings' show correct data"
+
+  - task: "Companion dashboard showing pending requests"
+    implemented: true
+    working: "unknown"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "unknown"
+          agent: "main"
+          comment: "Need to verify companion sees pending requests and can accept/reject"
+
+  - task: "20-question onboarding wizard"
+    implemented: true
+    working: "unknown"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "unknown"
+          agent: "main"
+          comment: "Onboarding wizard exists, need to verify it saves profile data correctly to database"
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Create booking endpoint (POST /api/bookings)"
+    - "Get bookings endpoint (GET /api/bookings)"
+    - "Update booking status endpoint (PATCH /api/bookings/:id)"
+    - "Companion onboarding profile generation"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "main"
+      message: "Starting comprehensive testing of core booking flow and companion profile persistence. Database has been seeded with test data. Ready to test all API endpoints and frontend functionality."
