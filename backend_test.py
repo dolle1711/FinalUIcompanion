@@ -314,13 +314,14 @@ class CompanionMatchAPITester:
             'Authorization': f'Bearer {self.companion_token}'
         }
         
-        # The API expects status as a query parameter, not in the body
+        # The API expects status as a query parameter
         success, response = self.run_test(
             "Accept Booking (PATCH /api/bookings/:id)",
             "PATCH",
-            f"bookings/{self.booking_id}?status=accepted",
+            f"bookings/{self.booking_id}",
             200,
-            headers=headers
+            headers=headers,
+            params={"status": "accepted"}
         )
         return success
 
