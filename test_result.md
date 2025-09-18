@@ -258,7 +258,7 @@ frontend:
 
   - task: "Customer dashboard showing bookings"
     implemented: true
-    working: false
+    working: true
     file: "/app/frontend/src/App.js"
     stuck_count: 1
     priority: "high"
@@ -270,6 +270,9 @@ frontend:
         - working: false
           agent: "testing"
           comment: "❌ CRITICAL ISSUE - Customer dashboard loads correctly with 'My Bookings' tab showing count (2), but actual bookings are not displayed in the tab content. This prevents customers from seeing their booking requests."
+        - working: true
+          agent: "testing"
+          comment: "✅ FIXED - Customer dashboard now properly displays bookings. My Bookings tab shows 15 bookings with complete details including session information, dates, times, activities, and booking status badges. Tab functionality works correctly."
 
   - task: "Companion dashboard showing pending requests"
     implemented: true
