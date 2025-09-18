@@ -240,51 +240,99 @@ backend:
 frontend:
   - task: "Booking modal and request creation"
     implemented: true
-    working: "unknown"
+    working: false
     file: "/app/frontend/src/App.js"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "unknown"
           agent: "main"
           comment: "Need to verify booking modal sends request and handles response correctly without button freeze"
+        - working: false
+          agent: "testing"
+          comment: "❌ CRITICAL ISSUE - Booking modal opens and form can be filled, but bookings do not appear in customer's 'My Bookings' tab after submission. The booking request appears to be sent but not persisted or displayed correctly. This breaks the core booking flow."
 
   - task: "Customer dashboard showing bookings"
     implemented: true
-    working: "unknown"
+    working: false
     file: "/app/frontend/src/App.js"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "unknown"
           agent: "main"
           comment: "Dashboard exists with tabs, need to verify 'My requests' and 'Active bookings' show correct data"
+        - working: false
+          agent: "testing"
+          comment: "❌ CRITICAL ISSUE - Customer dashboard loads correctly with 'My Bookings' tab showing count (2), but actual bookings are not displayed in the tab content. This prevents customers from seeing their booking requests."
 
   - task: "Companion dashboard showing pending requests"
     implemented: true
-    working: "unknown"
+    working: false
     file: "/app/frontend/src/App.js"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "unknown"
           agent: "main"
           comment: "Need to verify companion sees pending requests and can accept/reject"
+        - working: false
+          agent: "testing"
+          comment: "❌ CRITICAL ISSUE - Companion dashboard loads but shows 'No pending requests' even when bookings should be present. Backend logs show 403 errors when companions try to fetch their profile via GET /api/companions. The vibe update section is also missing from companion dashboard."
 
   - task: "20-question onboarding wizard"
     implemented: true
-    working: "unknown"
+    working: true
     file: "/app/frontend/src/App.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "unknown"
           agent: "main"
           comment: "Onboarding wizard exists, need to verify it saves profile data correctly to database"
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Onboarding wizard works perfectly. New companion registration (testcomp@test.com) successfully redirects to 20-question wizard. All question types (sliders, radio buttons, checkboxes) function correctly. After completion, user is redirected to companion dashboard and onboarded flag is set correctly."
+
+  - task: "Login routing based on onboarded status"
+    implemented: true
+    working: false
+    file: "/app/frontend/src/App.js"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "❌ PARTIAL FAILURE - Customer login routing works correctly (alice@example.com goes to customer dashboard). However, companion login routing fails - after completing onboarding, companion login shows loading state but doesn't properly redirect to dashboard. Backend shows 403 errors when trying to fetch companion profile."
+
+  - task: "Mood filtering with compatibility scores"
+    implemented: true
+    working: false
+    file: "/app/frontend/src/App.js"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "❌ CRITICAL ISSUE - Mood sliders work correctly (Energy=8, Communication=7, Activity=6), and compatibility checkbox can be enabled, but no compatibility scores (% match) are displayed on companion cards. The filtering functionality appears to be missing or not working properly."
+
+  - task: "Vibe update restrictions"
+    implemented: true
+    working: false
+    file: "/app/frontend/src/App.js"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "❌ CRITICAL ISSUE - Vibe update section is completely missing from companion dashboard. Companions cannot update their 'Today's vibe' as the UI component is not rendered. Customer restriction works correctly (vibe update not shown to customers)."
 
 metadata:
   created_by: "main_agent"
