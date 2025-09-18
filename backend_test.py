@@ -530,7 +530,7 @@ class CompanionMatchAPITester:
         return success
 
 def main():
-    print("🚀 Starting Companion Match Core Booking Flow API Tests")
+    print("🚀 Starting Companion Match NEW ENDPOINTS & FIXES Testing")
     print("=" * 60)
     
     tester = CompanionMatchAPITester()
@@ -549,48 +549,74 @@ def main():
         print("❌ Emma (companion) login failed")
         return 1
     
-    # Test companion onboarding and profile generation
-    print("\n🎯 COMPANION ONBOARDING & PROFILE TESTS")
+    # Test NEW ENDPOINTS - Priority 1
+    print("\n🆕 NEW ENDPOINTS TESTING")
     print("-" * 50)
+    
+    print("\n🔸 Testing GET /api/users/me (should return user with onboarded flag)")
+    tester.test_get_users_me()
+    
+    print("\n🔸 Testing GET /api/companions/me (companions only)")
+    tester.test_get_companions_me()
+    
+    print("\n🔸 Testing GET /api/companions/me as customer (should fail with 403)")
+    tester.test_companions_me_as_customer()
+    
+    print("\n🔸 Testing GET /api/companions with mood filtering")
+    tester.test_companions_with_mood_filtering()
+    
+    # Test ONBOARDING PERSISTENCE
+    print("\n🎯 ONBOARDING PERSISTENCE TESTING")
+    print("-" * 50)
+    
+    print("\n🔸 Step 1: Get onboarding questions")
     tester.test_onboarding_questions()
+    
+    print("\n🔸 Step 2: Complete onboarding (should set onboarded=true)")
     tester.test_onboarding_submission()
     
-    # Test companion profiles endpoint
-    print("\n👥 COMPANION PROFILES TEST")
-    print("-" * 50)
-    tester.test_companion_profiles()
+    print("\n🔸 Step 3: Verify GET /api/users/me shows onboarded=true")
+    tester.test_get_users_me()
     
-    # Test core booking flow
-    print("\n📅 CORE BOOKING FLOW TESTS")
+    print("\n🔸 Step 4: Verify companion profile was saved")
+    tester.test_get_companions_me()
+    
+    # Test BOOKING FLOW with NEW ACCEPT ENDPOINT
+    print("\n📅 BOOKING FLOW WITH NEW ACCEPT ENDPOINT")
     print("-" * 50)
     
-    # Step 1: Customer creates booking
-    print("\n🔸 Step 1: Customer (Alice) creates booking for Companion (Emma)")
+    print("\n🔸 Step 1: Customer creates booking")
     if not tester.test_create_booking():
-        print("❌ Booking creation failed - cannot continue with booking flow")
-        # Continue with other tests even if booking creation fails
+        print("❌ Booking creation failed - cannot test accept endpoint")
     
-    # Step 2: Customer views their bookings
-    print("\n🔸 Step 2: Customer (Alice) views their bookings")
+    print("\n🔸 Step 2: Customer views bookings")
     tester.test_get_bookings_customer()
     
-    # Step 3: Companion views pending bookings
-    print("\n🔸 Step 3: Companion (Emma) views pending bookings")
+    print("\n🔸 Step 3: Companion views pending bookings")
     tester.test_get_bookings_companion()
     
-    # Step 4: Companion accepts booking (if booking was created)
+    # Test NEW accept endpoint
     if tester.booking_id:
-        print("\n🔸 Step 4: Companion (Emma) accepts the booking")
-        tester.test_accept_booking()
+        print("\n🔸 Step 4: Test NEW POST /api/bookings/:id/accept endpoint")
+        tester.test_accept_booking_new_endpoint()
         
-        # Step 5: Verify both can see confirmed booking
-        print("\n🔸 Step 5: Verify both users can see confirmed booking")
+        print("\n🔸 Step 5: Verify both see accepted booking")
         print("   Customer view:")
         tester.test_get_bookings_customer()
         print("   Companion view:")
         tester.test_get_bookings_companion()
     else:
-        print("\n⚠️  Skipping booking acceptance tests - no booking ID available")
+        print("\n⚠️  Skipping new accept endpoint test - no booking ID")
+    
+    # Test VIBE RESTRICTIONS
+    print("\n🔒 VIBE RESTRICTION TESTING")
+    print("-" * 50)
+    
+    print("\n🔸 Testing vibe update as customer (should fail with 403)")
+    tester.test_vibe_update_as_customer()
+    
+    print("\n🔸 Testing vibe update as companion (should succeed)")
+    tester.test_vibe_update_as_companion()
     
     # Print final results
     print("\n" + "=" * 60)
@@ -598,14 +624,17 @@ def main():
     print(f"Tests passed: {tester.tests_passed}/{tester.tests_run}")
     print(f"Success rate: {(tester.tests_passed/tester.tests_run)*100:.1f}%")
     
-    # Summary of critical tests
-    print(f"\n🎯 CRITICAL FLOW SUMMARY:")
-    print(f"   ✅ Authentication: {'PASSED' if tester.customer_token and tester.companion_token else 'FAILED'}")
-    print(f"   ✅ Booking Creation: {'PASSED' if tester.booking_id else 'FAILED'}")
-    print(f"   ✅ Profile Generation: {'NEEDS VERIFICATION' if tester.companion_token else 'FAILED'}")
+    # Summary of NEW FEATURES tested
+    print(f"\n🎯 NEW FEATURES SUMMARY:")
+    print(f"   🆕 GET /api/users/me: {'TESTED' if tester.companion_token else 'SKIPPED'}")
+    print(f"   🆕 GET /api/companions/me: {'TESTED' if tester.companion_token else 'SKIPPED'}")
+    print(f"   🆕 POST /api/bookings/:id/accept: {'TESTED' if tester.booking_id else 'SKIPPED'}")
+    print(f"   🆕 Mood filtering: {'TESTED' if tester.customer_token else 'SKIPPED'}")
+    print(f"   🔒 Vibe restrictions: {'TESTED' if tester.customer_token and tester.companion_token else 'SKIPPED'}")
+    print(f"   💾 Onboarding persistence: {'TESTED' if tester.companion_token else 'SKIPPED'}")
     
     if tester.tests_passed >= (tester.tests_run * 0.8):  # 80% pass rate
-        print("🎉 Core booking flow tests mostly successful!")
+        print("🎉 New endpoints and fixes testing mostly successful!")
         return 0
     else:
         print("⚠️  Critical issues found - check logs above")
