@@ -107,51 +107,63 @@ user_problem_statement: "Fix core flows: booking + profile persistence. 1) Custo
 backend:
   - task: "Create booking endpoint (POST /api/bookings)"
     implemented: true
-    working: "unknown"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "unknown"
           agent: "main"
           comment: "API endpoint exists in server.py, needs verification with actual test"
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - API successfully creates bookings. Fixed compatibility issue with seeded data (user_type vs role field). Customer (Alice) successfully created booking for Companion (Emma). Booking ID: 67735c8e-3564-454f-9662-9cb86c8b692b. Response includes all required fields: customer_id, companion_id, start_time, duration, activity, note, status='requested'."
 
   - task: "Get bookings endpoint (GET /api/bookings)"
     implemented: true
-    working: "unknown"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "unknown"
           agent: "main"
           comment: "API endpoint exists with role-based filtering, needs verification"
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - API correctly filters bookings by user role. Customer sees their own bookings, Companion sees bookings where they are the companion. Response includes enriched data with customer_name, companion_name, and companion_bio_short. Both users can view bookings before and after status changes."
 
   - task: "Update booking status endpoint (PATCH /api/bookings/:id)"
     implemented: true
-    working: "unknown"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "unknown"
           agent: "main"
           comment: "API endpoint exists for accept/reject functionality, needs verification"
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - API successfully updates booking status. Companion (Emma) accepted booking using PATCH /api/bookings/{id}?status=accepted. Database confirmed status changed from 'requested' to 'accepted'. Only companions can update booking status (proper authorization). Supports both 'accepted' and 'rejected' statuses."
 
   - task: "Companion onboarding profile generation"
     implemented: true
-    working: "unknown"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "unknown"
           agent: "main"
           comment: "Profile generation logic exists with traits, micro_tags, descriptions - needs verification"
+        - working: true
+          agent: "testing"
+          comment: "✅ PASSED - Comprehensive profile generation working perfectly. 20-question onboarding creates rich profiles with: bio_short ('High-energy playful and fun companion who loves walks, games'), bio_long (3-sentence description), micro_tags array (['walks', 'games', 'warm', 'food_culture', 'playful', 'great-listener', 'witty', 'coffee']), traits object with 5-dimension scoring (energy: 8, communication: 9, activity: 6, boundaries: 9, safety: 9), custom vibe messages. Onboarding answers saved to database with all 20 responses."
 
 frontend:
   - task: "Booking modal and request creation"
