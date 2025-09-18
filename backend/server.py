@@ -213,46 +213,161 @@ def load_onboarding_questions() -> List[OnboardingQuestion]:
     return [OnboardingQuestion(**q) for q in questions_data]
 
 def generate_profile_from_answers(answers: List[OnboardingAnswer]) -> Dict[str, Any]:
-    """Generate companion profile from onboarding answers - rule-based system"""
+    """Generate comprehensive companion profile from onboarding answers"""
     answer_dict = {answer.question_id: answer.answer for answer in answers}
     
     # Extract key scores
     energy_score = answer_dict.get("energy_level", 5)
+    social_comfort = answer_dict.get("social_comfort_level", 5)
+    boundary_score = answer_dict.get("boundary_flexibility", 8)
+    cultural_sensitivity = answer_dict.get("cultural_sensitivity", 8)
     
     # Communication style mapping
     comm_styles = {
         "direct": 8,
-        "gentle": 6,
+        "gentle": 6, 
         "playful": 9,
         "intellectual": 7
     }
     communication_score = comm_styles.get(answer_dict.get("communication_style"), 6)
     
-    # Activity preference mapping
+    # Session length preference
+    session_length = answer_dict.get("preferred_session_length", "medium")
+    
+    # Support style
+    support_style = answer_dict.get("emotional_support_style", "listening")
+    
+    # Activity preferences
     activities = answer_dict.get("preferred_activities", [])
     if isinstance(activities, str):
         activities = [activities]
     
-    activity_score = len(activities) + 3  # Base score plus activity diversity
+    # Interest areas
+    interests = answer_dict.get("interest_areas", [])
+    if isinstance(interests, str):
+        interests = [interests]
     
-    # Generate descriptions
-    vibe_description = f"A {'high-energy' if energy_score >= 7 else 'calm and centered'} companion who brings {'dynamic enthusiasm' if energy_score >= 8 else 'steady presence'} to every interaction."
+    # Availability
+    availability = answer_dict.get("availability_preference", [])
+    if isinstance(availability, str):
+        availability = [availability]
     
-    session_vibe = f"Expect {'animated discussions and active engagement' if energy_score >= 7 else 'thoughtful conversations and peaceful connection'}."
+    # Personal growth focus
+    growth_focus = answer_dict.get("personal_growth_focus", [])
+    if isinstance(growth_focus, str):
+        growth_focus = [growth_focus]
     
-    one_line_summary = f"{'Energetic' if energy_score >= 7 else 'Peaceful'} companion perfect for {'adventure and excitement' if energy_score >= 7 else 'deep connection and relaxation'}."
+    # Humor style
+    humor_style = answer_dict.get("humor_style", "warm")
+    
+    # Session atmosphere
+    session_atmosphere = answer_dict.get("session_atmosphere", "balanced")
+    
+    # Generate rich personality tags
+    personality_tags = []
+    
+    # Energy-based tags
+    if energy_score >= 8:
+        personality_tags.extend(["High Energy", "Dynamic", "Enthusiastic"])
+    elif energy_score >= 6:
+        personality_tags.extend(["Balanced Energy", "Adaptable"])
+    else:
+        personality_tags.extend(["Calm", "Peaceful", "Grounding"])
+    
+    # Communication-based tags
+    comm_tag_map = {
+        "direct": "Direct Communicator",
+        "gentle": "Gentle & Nurturing", 
+        "playful": "Playful & Fun",
+        "intellectual": "Deep Thinker"
+    }
+    if answer_dict.get("communication_style") in comm_tag_map:
+        personality_tags.append(comm_tag_map[answer_dict.get("communication_style")])
+        
+    # Support style tags
+    support_tag_map = {
+        "listening": "Great Listener",
+        "advice": "Problem Solver",
+        "distraction": "Mood Lifter", 
+        "empathy": "Highly Empathetic"
+    }
+    if support_style in support_tag_map:
+        personality_tags.append(support_tag_map[support_style])
+    
+    # Humor tags
+    humor_tag_map = {
+        "witty": "Witty & Clever",
+        "silly": "Playful & Silly",
+        "dry": "Dry Humor",
+        "warm": "Warm & Kind",
+        "storytelling": "Great Storyteller"
+    }
+    if humor_style in humor_tag_map:
+        personality_tags.append(humor_tag_map[humor_style])
+    
+    # Session atmosphere tags
+    atmosphere_tag_map = {
+        "calm": "Peaceful Presence",
+        "energetic": "Energizing",
+        "cozy": "Cozy & Intimate",
+        "professional": "Professional",
+        "spontaneous": "Spontaneous"
+    }
+    if session_atmosphere in atmosphere_tag_map:
+        personality_tags.append(atmosphere_tag_map[session_atmosphere])
+    
+    # Interest-based tags
+    for interest in interests[:3]:  # Top 3 interests
+        interest_tags = {
+            "technology": "Tech Enthusiast",
+            "arts": "Creative Soul", 
+            "wellness": "Wellness Focused",
+            "travel": "Travel Lover",
+            "books": "Book Lover",
+            "music": "Music Lover",
+            "food": "Foodie",
+            "nature": "Nature Lover",
+            "spirituality": "Spiritually Minded",
+            "business": "Business Minded"
+        }
+        if interest in interest_tags:
+            personality_tags.append(interest_tags[interest])
+    
+    # Activity score calculation
+    activity_score = min(len(activities) + 3, 10)
+    
+    # Generate rich descriptions
+    energy_desc = "high-energy" if energy_score >= 7 else "calm and centered"
+    support_desc = {
+        "listening": "an excellent listener who creates safe space for sharing",
+        "advice": "a thoughtful advisor who helps solve problems together", 
+        "distraction": "a mood-lifter who brings positivity and light",
+        "empathy": "a deeply empathetic presence who truly understands"
+    }.get(support_style, "a supportive companion")
+    
+    vibe_description = f"A {energy_desc} companion who is {support_desc}. Passionate about {', '.join(interests[:2]) if interests else 'meaningful connections'} and brings {session_atmosphere} energy to every interaction."
+    
+    session_vibe = f"Expect {session_atmosphere} sessions with a focus on {', '.join(activities[:2]) if activities else 'meaningful conversation'}. I specialize in {support_style} and create an atmosphere that's perfect for {', '.join(growth_focus[:2]) if growth_focus else 'personal connection'}."
+    
+    one_line_summary = f"{comm_tag_map.get(answer_dict.get('communication_style', ''), 'Thoughtful')} companion specializing in {support_desc.split(' who ')[0]} - perfect for {session_length} sessions."
     
     return {
         "vibe_description": vibe_description,
         "session_vibe": session_vibe,
-        "activities": activities if isinstance(activities, list) else [activities],
-        "safety_line": "Your comfort and boundaries are my top priority.",
+        "activities": activities,
+        "safety_line": "Your comfort and boundaries are my top priority. I maintain high standards for safety and respect.",
         "one_line_summary": one_line_summary,
+        "personality_tags": personality_tags[:8],  # Limit to 8 tags
+        "interests": interests,
+        "availability": availability,
+        "session_length_preference": session_length,
+        "support_style": support_style,
+        "humor_style": humor_style,
         "energy_score": int(energy_score),
         "communication_score": int(communication_score),
-        "activity_score": min(int(activity_score), 10),
-        "boundaries_score": 8,  # Default high for safety
-        "safety_score": 9  # Default high for safety
+        "activity_score": int(activity_score),
+        "boundaries_score": int(boundary_score),
+        "safety_score": int(cultural_sensitivity)
     }
 
 def calculate_compatibility_score(companion_profile: CompanionProfile, customer_mood: CustomerMood) -> tuple[float, Dict[str, float]]:
