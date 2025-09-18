@@ -611,6 +611,9 @@ async def login(login_data: UserLogin):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
     user_data = {k: v for k, v in user_doc.items() if k not in ["password", "_id"]}
+    # Handle legacy user_type field
+    if "user_type" in user_data and "role" not in user_data:
+        user_data["role"] = user_data.pop("user_type")
     user = User(**user_data)
     token = create_access_token(user.id, user.role)
     
