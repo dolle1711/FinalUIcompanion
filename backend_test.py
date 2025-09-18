@@ -4,7 +4,7 @@ import json
 from datetime import datetime
 
 class CompanionMatchAPITester:
-    def __init__(self, base_url="https://meetcompanion.preview.emergentagent.com"):
+    def __init__(self, base_url="https://vibe-finder-4.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.customer_token = None
