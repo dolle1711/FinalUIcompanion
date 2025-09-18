@@ -157,7 +157,7 @@ class CompanionMatchAPITester:
         return success
 
     def test_onboarding_submission(self):
-        """Test onboarding submission"""
+        """Test companion onboarding submission"""
         if not self.companion_token or not self.companion_user:
             print("❌ No companion token/user available for onboarding submission")
             return False
@@ -167,20 +167,37 @@ class CompanionMatchAPITester:
             'Authorization': f'Bearer {self.companion_token}'
         }
         
-        # Sample onboarding answers
+        # Comprehensive onboarding answers matching the 20-question format
         answers = [
             {"question_id": "energy_level", "answer": 8},
             {"question_id": "communication_style", "answer": "playful"},
-            {"question_id": "preferred_activities", "answer": ["conversation", "creative"]}
+            {"question_id": "preferred_activities", "answer": ["coffee", "walks", "games"]},
+            {"question_id": "social_comfort", "answer": 7},
+            {"question_id": "listening_style", "answer": "active"},
+            {"question_id": "boundary_setting", "answer": 9},
+            {"question_id": "emotional_support", "answer": "presence"},
+            {"question_id": "conversation_depth", "answer": "mixed"},
+            {"question_id": "conflict_handling", "answer": "diplomatic"},
+            {"question_id": "humor_style", "answer": ["witty", "warm"]},
+            {"question_id": "activity_level", "answer": 6},
+            {"question_id": "time_preference", "answer": ["afternoon", "evening"]},
+            {"question_id": "personal_space", "answer": 5},
+            {"question_id": "adventure_level", "answer": 7},
+            {"question_id": "support_style", "answer": "listen"},
+            {"question_id": "cultural_interests", "answer": ["museums", "food_culture"]},
+            {"question_id": "stress_response", "answer": "calm"},
+            {"question_id": "learning_style", "answer": "discussion"},
+            {"question_id": "social_battery", "answer": "medium"},
+            {"question_id": "companion_goals", "answer": ["friendship", "support", "fun"]}
         ]
         
         success, response = self.run_test(
-            "Submit Onboarding",
+            "Submit Companion Onboarding",
             "POST",
-            "onboarding/submit",
+            "companions/onboard",
             200,
             data={
-                "companion_id": self.companion_user['id'],
+                "user_id": self.companion_user['id'],
                 "answers": answers
             },
             headers=headers
