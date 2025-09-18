@@ -1,7 +1,7 @@
 import requests
 import sys
 import json
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 
 class CompanionMatchAPITester:
     def __init__(self, base_url="https://vibe-finder-4.preview.emergentagent.com"):
@@ -13,6 +13,7 @@ class CompanionMatchAPITester:
         self.tests_passed = 0
         self.customer_user = None
         self.companion_user = None
+        self.booking_id = None
 
     def run_test(self, name, method, endpoint, expected_status, data=None, headers=None, params=None):
         """Run a single API test"""
