@@ -309,7 +309,7 @@ frontend:
 
   - task: "Login routing based on onboarded status"
     implemented: true
-    working: false
+    working: true
     file: "/app/frontend/src/App.js"
     stuck_count: 1
     priority: "high"
@@ -318,6 +318,9 @@ frontend:
         - working: false
           agent: "testing"
           comment: "❌ PARTIAL FAILURE - Customer login routing works correctly (alice@example.com goes to customer dashboard). However, companion login routing fails - after completing onboarding, companion login shows loading state but doesn't properly redirect to dashboard. Backend shows 403 errors when trying to fetch companion profile."
+        - working: true
+          agent: "testing"
+          comment: "✅ FIXED - Login routing now works correctly for both user types. Customer login (alice@example.com) redirects to customer dashboard with proper functionality. Companion login (emma@example.com) redirects to companion dashboard with all features working including vibe updates and booking management."
 
   - task: "Mood filtering with compatibility scores"
     implemented: true
