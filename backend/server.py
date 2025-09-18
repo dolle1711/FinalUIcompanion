@@ -341,6 +341,19 @@ async def get_onboarding_questions(current_user: User = Depends(get_current_user
     
     return load_onboarding_questions()
 
+@api_router.get("/onboarding/status")
+async def get_onboarding_status(current_user: User = Depends(get_current_user)):
+    if current_user.user_type != "companion":
+        raise HTTPException(status_code=403, detail="Only companions can check onboarding status")
+    
+    # Check if companion has a profile
+    profile = await db.companion_profiles.find_one({"companion_id": current_user.id})
+    
+    return {
+        "completed": profile is not None,
+        "has_profile": profile is not None
+    }
+
 @api_router.post("/onboarding/submit")
 async def submit_onboarding(
     response_data: OnboardingResponse,
