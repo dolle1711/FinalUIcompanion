@@ -98,6 +98,12 @@ class CompanionProfile(BaseModel):
     activities: List[str]
     safety_line: str
     one_line_summary: str
+    personality_tags: Optional[List[str]] = []
+    interests: Optional[List[str]] = []
+    availability: Optional[List[str]] = []
+    session_length_preference: Optional[str] = "medium"
+    support_style: Optional[str] = "listening"
+    humor_style: Optional[str] = "warm"
     energy_score: int  # 1-10
     communication_score: int  # 1-10
     activity_score: int  # 1-10
