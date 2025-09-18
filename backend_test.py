@@ -226,8 +226,8 @@ class CompanionMatchAPITester:
 
     def test_create_booking(self):
         """Test creating a booking (POST /api/bookings)"""
-        if not self.customer_token or not self.customer_user:
-            print("❌ No customer token/user available for booking test")
+        if not self.customer_token or not self.customer_user or not self.companion_user:
+            print("❌ No customer/companion token/user available for booking test")
             return False
             
         headers = {
@@ -235,8 +235,8 @@ class CompanionMatchAPITester:
             'Authorization': f'Bearer {self.customer_token}'
         }
         
-        # Get Emma's companion ID from seeded data
-        emma_companion_id = "emma-companion-id"  # This should be Emma's user ID
+        # Use Emma's actual user ID from login
+        emma_companion_id = self.companion_user['id']
         
         # Create booking data
         start_time = datetime.now(timezone.utc) + timedelta(hours=2)
