@@ -218,16 +218,16 @@ class CompanionMatchAPITester:
         success, response = self.run_test(
             "Get Companion Profiles",
             "GET",
-            "companions/profiles",
+            "companions",
             200,
             headers=headers
         )
         return success
 
-    def test_find_matches(self):
-        """Test matching algorithm"""
-        if not self.customer_token:
-            print("❌ No customer token available for matching test")
+    def test_create_booking(self):
+        """Test creating a booking (POST /api/bookings)"""
+        if not self.customer_token or not self.customer_user:
+            print("❌ No customer token/user available for booking test")
             return False
             
         headers = {
@@ -235,59 +235,58 @@ class CompanionMatchAPITester:
             'Authorization': f'Bearer {self.customer_token}'
         }
         
-        mood_data = {
-            "energy_preference": 7,
-            "communication_preference": 8,
-            "activity_preference": 6
-        }
+        # Get Emma's companion ID from seeded data
+        emma_companion_id = "emma-companion-id"  # This should be Emma's user ID
         
-        success, response = self.run_test(
-            "Find Matches",
-            "POST",
-            "matching/find-matches",
-            200,
-            data=mood_data,
-            headers=headers
-        )
-        return success
-
-    def test_booking_request(self):
-        """Test creating a booking request"""
-        if not self.customer_token or not self.customer_user or not self.companion_user:
-            print("❌ No customer/companion token/user available for booking test")
-            return False
-            
-        headers = {
-            'Content-Type': 'application/json',
-            'Authorization': f'Bearer {self.customer_token}'
-        }
-        
-        # Use the actual companion ID from our test companion
+        # Create booking data
+        start_time = datetime.now(timezone.utc) + timedelta(hours=2)
         booking_data = {
-            "customer_id": self.customer_user['id'],
-            "companion_id": self.companion_user['id'],
-            "mood_context": {
-                "energy_preference": 7,
-                "communication_preference": 8,
-                "activity_preference": 6
-            },
-            "message": "Hi! I'd love to connect with you."
+            "companion_id": emma_companion_id,
+            "start_time": start_time.isoformat(),
+            "duration": 120,  # 2 hours in minutes
+            "activity": "Coffee and conversation",
+            "note": "Looking forward to meeting you!"
         }
         
         success, response = self.run_test(
-            "Create Booking Request",
+            "Create Booking (POST /api/bookings)",
             "POST",
-            "bookings/request",
+            "bookings",
             200,
             data=booking_data,
             headers=headers
         )
+        
+        if success and response and 'id' in response:
+            self.booking_id = response['id']
+            print(f"   Booking ID: {self.booking_id}")
+        
         return success
 
-    def test_pending_bookings(self):
-        """Test fetching pending bookings"""
+    def test_get_bookings_customer(self):
+        """Test getting bookings as customer (GET /api/bookings)"""
+        if not self.customer_token:
+            print("❌ No customer token available for get bookings test")
+            return False
+            
+        headers = {
+            'Content-Type': 'application/json',
+            'Authorization': f'Bearer {self.customer_token}'
+        }
+        
+        success, response = self.run_test(
+            "Get Bookings as Customer (GET /api/bookings)",
+            "GET",
+            "bookings",
+            200,
+            headers=headers
+        )
+        return success
+
+    def test_get_bookings_companion(self):
+        """Test getting bookings as companion (GET /api/bookings)"""
         if not self.companion_token:
-            print("❌ No companion token available for pending bookings test")
+            print("❌ No companion token available for get bookings test")
             return False
             
         headers = {
@@ -296,39 +295,53 @@ class CompanionMatchAPITester:
         }
         
         success, response = self.run_test(
-            "Get Pending Bookings",
+            "Get Bookings as Companion (GET /api/bookings)",
             "GET",
-            "bookings/pending",
+            "bookings",
             200,
             headers=headers
         )
         return success
 
-    def test_explain_match(self):
-        """Test match explanation endpoint"""
-        if not self.customer_token or not self.companion_user:
-            print("❌ No customer token or companion user available for explain match test")
+    def test_accept_booking(self):
+        """Test accepting a booking (PATCH /api/bookings/:id)"""
+        if not self.companion_token or not self.booking_id:
+            print("❌ No companion token or booking ID available for accept booking test")
             return False
             
         headers = {
             'Content-Type': 'application/json',
-            'Authorization': f'Bearer {self.customer_token}'
-        }
-        
-        params = {
-            "companion_id": self.companion_user['id'],
-            "energy_pref": 7,
-            "comm_pref": 8,
-            "activity_pref": 6
+            'Authorization': f'Bearer {self.companion_token}'
         }
         
         success, response = self.run_test(
-            "Explain Match",
-            "GET",
-            "explain-match",
+            "Accept Booking (PATCH /api/bookings/:id)",
+            "PATCH",
+            f"bookings/{self.booking_id}",
             200,
-            headers=headers,
-            params=params
+            data={"status": "accepted"},
+            headers=headers
+        )
+        return success
+
+    def test_reject_booking(self):
+        """Test rejecting a booking (PATCH /api/bookings/:id)"""
+        if not self.companion_token or not self.booking_id:
+            print("❌ No companion token or booking ID available for reject booking test")
+            return False
+            
+        headers = {
+            'Content-Type': 'application/json',
+            'Authorization': f'Bearer {self.companion_token}'
+        }
+        
+        success, response = self.run_test(
+            "Reject Booking (PATCH /api/bookings/:id)",
+            "PATCH",
+            f"bookings/{self.booking_id}",
+            200,
+            data={"status": "rejected"},
+            headers=headers
         )
         return success
 
