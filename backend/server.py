@@ -7,9 +7,9 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, EmailStr
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Union
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import bcrypt
 import jwt
 import json
@@ -27,15 +27,15 @@ JWT_SECRET = os.environ.get('JWT_SECRET', 'your-secret-key-here')
 JWT_ALGORITHM = 'HS256'
 
 # Create the main app
-app = FastAPI(title="CompanionMatch - Professional", version="2.0.0")
+app = FastAPI(title="CompanionMatch MVP", version="1.0.0")
 api_router = APIRouter(prefix="/api")
 
 # Security
 security = HTTPBearer()
 
-# --- PROFESSIONAL MODELS ---
+# --- COMPLETE MODELS ---
 
-class UserType(str):
+class UserRole(str):
     COMPANION = "companion"
     CUSTOMER = "customer"
 
@@ -43,15 +43,15 @@ class UserBase(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     email: EmailStr
     full_name: str
-    user_type: str
+    role: str  # companion or customer
+    verified: bool = False
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    is_active: bool = True
 
 class UserCreate(BaseModel):
     email: EmailStr
     password: str
     full_name: str
-    user_type: str
+    role: str
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -65,48 +65,87 @@ class TokenResponse(BaseModel):
     token_type: str
     user: User
 
-# Professional Companion Profile Models
+# Onboarding Models
+class OnboardingQuestion(BaseModel):
+    id: str
+    question_text: str
+    question_type: str  # slider, multiple_choice, tags
+    options: Optional[List[Dict[str, str]]] = None
+    min_value: Optional[int] = None
+    max_value: Optional[int] = None
+    required: bool = True
+
+class OnboardingAnswer(BaseModel):
+    question_id: str
+    answer: Union[int, str, List[str]]
+
+class OnboardingSubmission(BaseModel):
+    user_id: str
+    answers: List[OnboardingAnswer]
+
+# Companion Profile Models
+class CompanionTraits(BaseModel):
+    energy: int = Field(ge=1, le=10)
+    communication: int = Field(ge=1, le=10)
+    activity: int = Field(ge=1, le=10)
+    boundaries: int = Field(ge=1, le=10)
+    safety: int = Field(ge=1, le=10)
+
 class CompanionProfile(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    companion_id: str
-    vibe_description: str
-    session_vibe: str
-    activities: List[str]
-    safety_line: str = "Your comfort and boundaries are my top priority."
-    one_line_summary: str
-    personality_tags: List[str] = []
-    interests: List[str] = []
-    primary_scene: Optional[str] = None
-    secondary_scene: Optional[str] = None
-    split_percentage: Optional[int] = 70
-    energy_score: int = 7
-    communication_score: int = 7
-    activity_score: int = 7
-    boundaries_score: int = 9
-    safety_score: int = 9
+    user_id: str
+    bio_short: str  # 1 line
+    bio_long: str   # 2-3 lines
+    micro_tags: List[str] = []
+    traits: CompanionTraits
+    vibe: str = "Available for meaningful connections"  # Today's vibe - editable
+    availability: str = "Available now"
+    video_url: Optional[str] = None
+    price_per_hour: int = 300  # Default price
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class OnboardingData(BaseModel):
-    companion_id: str
-    vibe_description: str
-    session_vibe: str
-    activities: List[str]
-    primary_scene: str
-    secondary_scene: Optional[str] = None
-    split_percentage: int = 70
-    personality_tags: List[str] = []
+class VibeUpdate(BaseModel):
+    vibe: str
+    availability: str
 
-# Professional Booking Models
-class BookingRequest(BaseModel):
+# Customer Models
+class CustomerMood(BaseModel):
+    energy: int = Field(ge=1, le=10)
+    communication: int = Field(ge=1, le=10)
+    activity: int = Field(ge=1, le=10)
+
+class CustomerProfile(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    preferences: CustomerMood
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+# Booking Models
+class BookingCreate(BaseModel):
+    companion_id: str
+    start_time: datetime
+    duration: int  # minutes
+    activity: str
+    note: Optional[str] = None
+
+class Booking(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     customer_id: str
     companion_id: str
-    mood_context: Dict[str, int]
-    message: str
-    duration: Optional[int] = 60
-    status: str = "pending"
+    start_time: datetime
+    duration: int
+    activity: str
+    note: Optional[str] = None
+    status: str = "requested"  # requested, accepted, rejected
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class BookingWithDetails(Booking):
+    customer_name: str
+    companion_name: str
+    companion_bio_short: Optional[str] = None
+    customer_preferences: Optional[CustomerMood] = None
 
 # --- HELPER FUNCTIONS ---
 
@@ -116,11 +155,11 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, hashed: str) -> bool:
     return bcrypt.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
 
-def create_access_token(user_id: str, user_type: str) -> str:
+def create_access_token(user_id: str, role: str) -> str:
     payload = {
         "user_id": user_id,
-        "user_type": user_type,
-        "exp": datetime.now(timezone.utc).timestamp() + 86400
+        "role": role,
+        "exp": datetime.now(timezone.utc).timestamp() + 86400  # 24 hours
     }
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
@@ -129,102 +168,431 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
         token = credentials.credentials
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
         user_id = payload.get("user_id")
-        user_type = payload.get("user_type")
+        role = payload.get("role")
         
         if not user_id:
             raise HTTPException(status_code=401, detail="Invalid token")
             
-        user = await db.users.find_one({"id": user_id, "is_active": True})
+        user = await db.users.find_one({"id": user_id})
         if not user:
             raise HTTPException(status_code=401, detail="User not found")
             
-        return User(**{k: v for k, v in user.items() if k != "_id" and k != "password"})
+        return User(**{k: v for k, v in user.items() if k not in ["_id", "password"]})
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid token")
 
-def generate_professional_profile(onboarding_data: OnboardingData) -> CompanionProfile:
-    """Generate professional companion profile from onboarding data"""
+def load_onboarding_questions() -> List[OnboardingQuestion]:
+    """Load 20 onboarding questions from JSON config"""
+    config_path = ROOT_DIR / "onboarding_questions.json"
     
-    # Generate personality tags based on scenes and activities
-    personality_tags = []
+    if not config_path.exists():
+        # Create comprehensive 20-question set
+        default_questions = [
+            {
+                "id": "energy_level",
+                "question_text": "What's your typical energy level throughout the day?",
+                "question_type": "slider",
+                "min_value": 1,
+                "max_value": 10,
+                "required": True
+            },
+            {
+                "id": "communication_style",
+                "question_text": "How do you prefer to communicate?",
+                "question_type": "multiple_choice",
+                "options": [
+                    {"value": "direct", "label": "Direct and straightforward"},
+                    {"value": "gentle", "label": "Gentle and nurturing"},
+                    {"value": "playful", "label": "Playful and humorous"},
+                    {"value": "intellectual", "label": "Deep and thoughtful"}
+                ],
+                "required": True
+            },
+            {
+                "id": "preferred_activities",
+                "question_text": "What activities do you enjoy most?",
+                "question_type": "tags",
+                "options": [
+                    {"value": "coffee", "label": "Coffee chats"},
+                    {"value": "walks", "label": "Walking & talking"},
+                    {"value": "movies", "label": "Movies & entertainment"},
+                    {"value": "games", "label": "Games & puzzles"},
+                    {"value": "food", "label": "Food exploration"},
+                    {"value": "art", "label": "Art & creativity"},
+                    {"value": "music", "label": "Music & concerts"},
+                    {"value": "books", "label": "Books & reading"},
+                    {"value": "fitness", "label": "Fitness & sports"},
+                    {"value": "nature", "label": "Nature & outdoors"}
+                ],
+                "required": True
+            },
+            {
+                "id": "social_comfort",
+                "question_text": "How comfortable are you in social situations?",
+                "question_type": "slider",
+                "min_value": 1,
+                "max_value": 10,
+                "required": True
+            },
+            {
+                "id": "listening_style",
+                "question_text": "What's your approach to listening?",
+                "question_type": "multiple_choice",
+                "options": [
+                    {"value": "active", "label": "Active listener - ask questions"},
+                    {"value": "patient", "label": "Patient - give space to speak"},
+                    {"value": "empathetic", "label": "Empathetic - feel with you"},
+                    {"value": "solution", "label": "Solution-focused"}
+                ],
+                "required": True
+            },
+            {
+                "id": "boundary_setting",
+                "question_text": "How important are clear boundaries to you?",
+                "question_type": "slider",
+                "min_value": 1,
+                "max_value": 10,
+                "required": True
+            },
+            {
+                "id": "emotional_support",
+                "question_text": "How do you provide emotional support?",
+                "question_type": "multiple_choice",
+                "options": [
+                    {"value": "presence", "label": "Just being present"},
+                    {"value": "advice", "label": "Offering advice"},
+                    {"value": "distraction", "label": "Positive distraction"},
+                    {"value": "validation", "label": "Validation & understanding"}
+                ],
+                "required": True
+            },
+            {
+                "id": "conversation_depth",
+                "question_text": "What conversation style do you prefer?",
+                "question_type": "multiple_choice",
+                "options": [
+                    {"value": "light", "label": "Light & casual"},
+                    {"value": "deep", "label": "Deep & meaningful"},
+                    {"value": "mixed", "label": "Mix depending on mood"},
+                    {"value": "philosophical", "label": "Philosophical & abstract"}
+                ],
+                "required": True
+            },
+            {
+                "id": "conflict_handling",
+                "question_text": "How do you handle disagreements?",
+                "question_type": "multiple_choice",
+                "options": [
+                    {"value": "diplomatic", "label": "Diplomatic & peaceful"},
+                    {"value": "direct", "label": "Direct but respectful"},
+                    {"value": "avoidant", "label": "Prefer to avoid conflict"},
+                    {"value": "collaborative", "label": "Work together to resolve"}
+                ],
+                "required": True
+            },
+            {
+                "id": "humor_style",
+                "question_text": "What's your sense of humor like?",
+                "question_type": "tags",
+                "options": [
+                    {"value": "witty", "label": "Witty & clever"},
+                    {"value": "silly", "label": "Silly & playful"},
+                    {"value": "dry", "label": "Dry & sarcastic"},
+                    {"value": "warm", "label": "Warm & kind"},
+                    {"value": "storytelling", "label": "Storytelling"}
+                ],
+                "required": True
+            },
+            {
+                "id": "activity_level",
+                "question_text": "How active do you like to be during companionship?",
+                "question_type": "slider",
+                "min_value": 1,
+                "max_value": 10,
+                "required": True
+            },
+            {
+                "id": "time_preference",
+                "question_text": "What time of day are you most energetic?",
+                "question_type": "tags",
+                "options": [
+                    {"value": "morning", "label": "Morning person"},
+                    {"value": "afternoon", "label": "Afternoon energy"},
+                    {"value": "evening", "label": "Evening vibes"},
+                    {"value": "night", "label": "Night owl"},
+                    {"value": "flexible", "label": "Flexible timing"}
+                ],
+                "required": True
+            },
+            {
+                "id": "personal_space",
+                "question_text": "How much personal space do you need?",
+                "question_type": "slider",
+                "min_value": 1,
+                "max_value": 10,
+                "required": True
+            },
+            {
+                "id": "adventure_level",
+                "question_text": "How adventurous are you?",
+                "question_type": "slider",
+                "min_value": 1,
+                "max_value": 10,
+                "required": True
+            },
+            {
+                "id": "support_style",
+                "question_text": "When someone needs support, you typically:",
+                "question_type": "multiple_choice",
+                "options": [
+                    {"value": "listen", "label": "Listen without judgment"},
+                    {"value": "encourage", "label": "Encourage & motivate"},
+                    {"value": "problem_solve", "label": "Help problem-solve"},
+                    {"value": "distract", "label": "Provide positive distraction"}
+                ],
+                "required": True
+            },
+            {
+                "id": "cultural_interests",
+                "question_text": "What cultural activities interest you?",
+                "question_type": "tags",
+                "options": [
+                    {"value": "museums", "label": "Museums & galleries"},
+                    {"value": "theater", "label": "Theater & shows"},
+                    {"value": "festivals", "label": "Festivals & events"},
+                    {"value": "local_culture", "label": "Local culture"},
+                    {"value": "food_culture", "label": "Food culture"},
+                    {"value": "history", "label": "Historical places"}
+                ],
+                "required": True
+            },
+            {
+                "id": "stress_response",
+                "question_text": "How do you handle stress?",
+                "question_type": "multiple_choice",
+                "options": [
+                    {"value": "calm", "label": "Stay calm & centered"},
+                    {"value": "talk", "label": "Talk it through"},
+                    {"value": "activity", "label": "Physical activity"},
+                    {"value": "solitude", "label": "Need some alone time"}
+                ],
+                "required": True
+            },
+            {
+                "id": "learning_style",
+                "question_text": "How do you like to learn new things?",
+                "question_type": "multiple_choice",
+                "options": [
+                    {"value": "hands_on", "label": "Hands-on experience"},
+                    {"value": "discussion", "label": "Through discussion"},
+                    {"value": "observation", "label": "Watching & observing"},
+                    {"value": "research", "label": "Research & reading"}
+                ],
+                "required": True
+            },
+            {
+                "id": "social_battery",
+                "question_text": "How long can you socialize before needing a break?",
+                "question_type": "multiple_choice",
+                "options": [
+                    {"value": "short", "label": "1-2 hours (quality time)"},
+                    {"value": "medium", "label": "3-4 hours (good balance)"},
+                    {"value": "long", "label": "5+ hours (love socializing)"},
+                    {"value": "varies", "label": "Depends on the person"}
+                ],
+                "required": True
+            },
+            {
+                "id": "companion_goals",
+                "question_text": "What do you hope to provide as a companion?",
+                "question_type": "tags",
+                "options": [
+                    {"value": "friendship", "label": "Genuine friendship"},
+                    {"value": "support", "label": "Emotional support"},
+                    {"value": "fun", "label": "Fun & entertainment"},
+                    {"value": "growth", "label": "Personal growth"},
+                    {"value": "comfort", "label": "Comfort & peace"},
+                    {"value": "adventure", "label": "Adventure & exploration"}
+                ],
+                "required": True
+            }
+        ]
+        
+        with open(config_path, 'w') as f:
+            json.dump(default_questions, f, indent=2)
     
-    scene_tags = {
-        'movies': ['Film Enthusiast', 'Creative Soul', 'Story Lover'],
-        'music': ['Music Lover', 'Artistic', 'Culturally Rich'],
-        'games': ['Strategic Thinker', 'Interactive', 'Fun-loving'],
-        'books': ['Intellectual', 'Deep Thinker', 'Knowledge Seeker'],
-        'street': ['Food Explorer', 'Casual Vibe', 'Local Expert'],
-        'explore': ['Adventurous', 'Curious Explorer', 'Outdoor Enthusiast']
-    }
+    with open(config_path, 'r') as f:
+        questions_data = json.load(f)
     
-    if onboarding_data.primary_scene in scene_tags:
-        personality_tags.extend(scene_tags[onboarding_data.primary_scene])
+    return [OnboardingQuestion(**q) for q in questions_data]
+
+def generate_companion_profile(answers: List[OnboardingAnswer]) -> CompanionProfile:
+    """Generate comprehensive companion profile from 20 onboarding answers"""
     
-    if onboarding_data.secondary_scene in scene_tags:
-        personality_tags.extend(scene_tags[onboarding_data.secondary_scene][:2])
+    # Convert answers to dict for easy lookup
+    answer_dict = {answer.question_id: answer.answer for answer in answers}
     
-    # Add activity-based tags
-    activity_tags = {
-        'conversation': 'Great Conversationalist',
-        'creative': 'Creative Soul',
-        'games': 'Playful',
-        'coffee': 'Coffee Enthusiast',
-        'startup': 'Business Minded',
-        'chat': 'Easy-going',
-        'walk': 'Active Lifestyle',
-        'evening': 'Flexible Schedule',
-        'chill': 'Relaxed Vibe'
-    }
+    # Calculate traits based on answers
+    energy = int(answer_dict.get("energy_level", 5))
+    social_comfort = int(answer_dict.get("social_comfort", 5))
+    activity_level = int(answer_dict.get("activity_level", 5))
+    boundary_score = int(answer_dict.get("boundary_setting", 8))
+    personal_space = int(answer_dict.get("personal_space", 5))
     
-    for activity in onboarding_data.activities:
-        if activity.lower() in activity_tags:
-            personality_tags.append(activity_tags[activity.lower()])
+    traits = CompanionTraits(
+        energy=energy,
+        communication=min(social_comfort + 2, 10),
+        activity=activity_level,
+        boundaries=boundary_score,
+        safety=max(boundary_score, 8)  # High safety baseline
+    )
     
-    # Generate scores based on scenes
-    energy_score = 8 if onboarding_data.primary_scene in ['games', 'explore'] else 6
-    communication_score = 9 if onboarding_data.primary_scene in ['books', 'movies'] else 7
-    activity_score = len(onboarding_data.activities) + 4
+    # Generate micro_tags from various answers
+    micro_tags = []
+    
+    # Add activity tags
+    if "preferred_activities" in answer_dict:
+        activities = answer_dict["preferred_activities"]
+        if isinstance(activities, list):
+            micro_tags.extend(activities[:4])  # Max 4 activity tags
+        else:
+            micro_tags.append(activities)
+    
+    # Add personality tags
+    comm_style = answer_dict.get("communication_style", "")
+    if comm_style == "playful":
+        micro_tags.append("playful")
+    elif comm_style == "intellectual":
+        micro_tags.append("deep-thinker")
+    elif comm_style == "gentle":
+        micro_tags.append("nurturing")
+    elif comm_style == "direct":
+        micro_tags.append("straightforward")
+    
+    # Add energy tags
+    if energy >= 8:
+        micro_tags.append("high-energy")
+    elif energy <= 3:
+        micro_tags.append("calm")
+    
+    # Add humor tags
+    if "humor_style" in answer_dict:
+        humor = answer_dict["humor_style"]
+        if isinstance(humor, list):
+            micro_tags.extend(humor[:2])
+        else:
+            micro_tags.append(humor)
+    
+    # Add support style tags
+    support = answer_dict.get("support_style", "")
+    if support == "listen":
+        micro_tags.append("great-listener")
+    elif support == "encourage":
+        micro_tags.append("motivator")
+    elif support == "problem_solve":
+        micro_tags.append("problem-solver")
+    
+    # Add cultural interests
+    if "cultural_interests" in answer_dict:
+        cultural = answer_dict["cultural_interests"]
+        if isinstance(cultural, list):
+            micro_tags.extend(cultural[:2])
+        elif cultural:
+            micro_tags.append(cultural)
+    
+    # Remove duplicates and limit to 8 tags
+    micro_tags = list(set([tag for tag in micro_tags if tag]))[:8]
+    
+    # Generate bio_short (1 line)
+    communication_desc = {
+        "direct": "straightforward communicator",
+        "gentle": "gentle and nurturing soul", 
+        "playful": "playful and fun companion",
+        "intellectual": "thoughtful conversationalist"
+    }.get(comm_style, "genuine companion")
+    
+    energy_desc = "high-energy" if energy >= 7 else "calm and peaceful" if energy <= 4 else "balanced"
+    
+    bio_short = f"{energy_desc.capitalize()} {communication_desc} who loves {', '.join(micro_tags[:2])}."
+    
+    # Generate bio_long (2-3 lines)
+    listening_style = answer_dict.get("listening_style", "active")
+    conversation_depth = answer_dict.get("conversation_depth", "mixed")
+    
+    support_desc = {
+        "presence": "being genuinely present with you",
+        "advice": "offering thoughtful guidance", 
+        "distraction": "bringing lightness and joy",
+        "validation": "providing understanding and validation"
+    }.get(answer_dict.get("emotional_support", "presence"), "creating meaningful connection")
+    
+    conversation_desc = {
+        "light": "light-hearted chats",
+        "deep": "deep, meaningful conversations",
+        "mixed": "conversations that flow naturally from light to deep",
+        "philosophical": "exploring life's big questions together"
+    }.get(conversation_depth, "authentic conversations")
+    
+    bio_long = f"I believe in {support_desc} and enjoy {conversation_desc}. "
+    bio_long += f"My approach is {listening_style} listening, and I'm passionate about {', '.join(micro_tags[:3])}. "
+    bio_long += f"Whether you need someone to talk through challenges or explore new experiences, I'm here for genuine connection."
     
     return CompanionProfile(
-        companion_id=onboarding_data.companion_id,
-        vibe_description=onboarding_data.vibe_description,
-        session_vibe=onboarding_data.session_vibe,
-        activities=onboarding_data.activities,
-        one_line_summary=f"Perfect companion for {onboarding_data.primary_scene} and meaningful connections",
-        personality_tags=list(set(personality_tags))[:8],  # Unique tags, max 8
-        interests=[onboarding_data.primary_scene, onboarding_data.secondary_scene] if onboarding_data.secondary_scene else [onboarding_data.primary_scene],
-        primary_scene=onboarding_data.primary_scene,
-        secondary_scene=onboarding_data.secondary_scene,
-        split_percentage=onboarding_data.split_percentage,
-        energy_score=min(energy_score, 10),
-        communication_score=min(communication_score, 10),
-        activity_score=min(activity_score, 10),
-        boundaries_score=9,
-        safety_score=9
+        user_id="",  # Will be set by caller
+        bio_short=bio_short,
+        bio_long=bio_long,
+        micro_tags=micro_tags,
+        traits=traits,
+        vibe="Available for meaningful connections and authentic conversation",
+        availability="Available now",
+        price_per_hour=250 + (energy * 10) + (len(micro_tags) * 5)  # Dynamic pricing
     )
 
-# --- PROFESSIONAL API ENDPOINTS ---
+def calculate_compatibility_score(companion_traits: CompanionTraits, customer_mood: CustomerMood) -> float:
+    """Calculate compatibility score with weights: Energy 25%, Communication 25%, Activity 20%, Boundaries 20%, Safety 10%"""
+    
+    # Calculate similarity scores (higher = more similar)
+    energy_similarity = 1 - abs(companion_traits.energy - customer_mood.energy) / 10
+    comm_similarity = 1 - abs(companion_traits.communication - customer_mood.communication) / 10
+    activity_similarity = 1 - abs(companion_traits.activity - customer_mood.activity) / 10
+    
+    # Boundaries and safety are always positive (higher = better)
+    boundaries_score = companion_traits.boundaries / 10
+    safety_score = companion_traits.safety / 10
+    
+    # Apply weights
+    total_score = (
+        energy_similarity * 0.25 +
+        comm_similarity * 0.25 +
+        activity_similarity * 0.20 +
+        boundaries_score * 0.20 +
+        safety_score * 0.10
+    )
+    
+    return round(total_score, 3)
+
+# --- API ENDPOINTS ---
 
 @api_router.post("/auth/register", response_model=TokenResponse)
 async def register(user_data: UserCreate):
+    # Check if user exists
     existing_user = await db.users.find_one({"email": user_data.email})
     if existing_user:
         raise HTTPException(status_code=400, detail="Email already registered")
     
-    if user_data.user_type not in ["companion", "customer"]:
-        raise HTTPException(status_code=400, detail="Invalid user type")
+    if user_data.role not in ["companion", "customer"]:
+        raise HTTPException(status_code=400, detail="Invalid role")
     
-    # Create user with proper password handling
+    # Create user
     user_dict = user_data.dict()
     user_dict["password"] = hash_password(user_data.password)
-    
     user_obj = User(**{k: v for k, v in user_dict.items() if k != "password"})
     complete_user_dict = user_obj.dict()
     complete_user_dict["password"] = user_dict["password"]
     
     await db.users.insert_one(complete_user_dict)
     
-    token = create_access_token(user_obj.id, user_obj.user_type)
+    token = create_access_token(user_obj.id, user_obj.role)
     
     return TokenResponse(
         access_token=token,
@@ -234,20 +602,17 @@ async def register(user_data: UserCreate):
 
 @api_router.post("/auth/login", response_model=TokenResponse)
 async def login(login_data: UserLogin):
-    user_doc = await db.users.find_one({"email": login_data.email, "is_active": True})
+    user_doc = await db.users.find_one({"email": login_data.email})
     
-    if not user_doc:
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-    
-    if "password" not in user_doc:
+    if not user_doc or "password" not in user_doc:
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
     if not verify_password(login_data.password, user_doc["password"]):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
-    user_data = {k: v for k, v in user_doc.items() if k != "password" and k != "_id"}
+    user_data = {k: v for k, v in user_doc.items() if k not in ["password", "_id"]}
     user = User(**user_data)
-    token = create_access_token(user.id, user.user_type)
+    token = create_access_token(user.id, user.role)
     
     return TokenResponse(
         access_token=token,
@@ -255,131 +620,221 @@ async def login(login_data: UserLogin):
         user=user
     )
 
-@api_router.get("/onboarding/status")
-async def get_onboarding_status(current_user: User = Depends(get_current_user)):
-    if current_user.user_type != "companion":
-        raise HTTPException(status_code=403, detail="Only companions can check onboarding status")
+@api_router.get("/onboarding/questions")
+async def get_onboarding_questions(current_user: User = Depends(get_current_user)):
+    if current_user.role != "companion":
+        raise HTTPException(status_code=403, detail="Only companions can access onboarding")
     
-    profile = await db.companion_profiles.find_one({"companion_id": current_user.id})
+    return load_onboarding_questions()
+
+@api_router.post("/companions/onboard")
+async def companion_onboard(
+    submission: OnboardingSubmission,
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.role != "companion":
+        raise HTTPException(status_code=403, detail="Only companions can onboard")
     
-    return {
-        "completed": profile is not None,
-        "has_profile": profile is not None
+    if submission.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Cannot onboard for another user")
+    
+    # Save onboarding answers
+    answers_doc = {
+        "user_id": current_user.id,
+        "answers": [answer.dict() for answer in submission.answers],
+        "created_at": datetime.now(timezone.utc)
     }
+    await db.onboard_answers.insert_one(answers_doc)
+    
+    # Generate companion profile
+    profile = generate_companion_profile(submission.answers)
+    profile.user_id = current_user.id
+    
+    # Save profile
+    await db.companions.insert_one(profile.dict())
+    
+    return {"message": "Onboarding completed successfully", "profile_id": profile.id}
 
-@api_router.post("/onboarding/submit")
-async def submit_onboarding(
-    onboarding_data: OnboardingData,
+@api_router.get("/companions")
+async def get_companions(
+    mood: Optional[str] = None,
+    filter: Optional[str] = None,
     current_user: User = Depends(get_current_user)
 ):
-    if current_user.user_type != "companion":
-        raise HTTPException(status_code=403, detail="Only companions can submit onboarding")
+    if current_user.role != "customer":
+        raise HTTPException(status_code=403, detail="Only customers can view companions")
     
-    if onboarding_data.companion_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Cannot submit onboarding for another user")
+    # Get all companion profiles
+    companions = await db.companions.find().to_list(100)
     
-    # Generate professional profile
-    profile = generate_professional_profile(onboarding_data)
+    # If mood filter is applied
+    if mood and filter == "moodOnly":
+        try:
+            # Parse mood as JSON: {"energy": 7, "communication": 8, "activity": 6}
+            mood_data = json.loads(mood) if isinstance(mood, str) else mood
+            customer_mood = CustomerMood(**mood_data)
+            
+            # Filter companions with <55% compatibility
+            filtered_companions = []
+            for comp_doc in companions:
+                companion = CompanionProfile(**comp_doc)
+                compatibility = calculate_compatibility_score(companion.traits, customer_mood)
+                if compatibility >= 0.55:  # 55% threshold
+                    comp_dict = companion.dict()
+                    comp_dict["compatibility_score"] = compatibility
+                    filtered_companions.append(comp_dict)
+            
+            # Sort by compatibility (highest first)
+            companions = sorted(filtered_companions, key=lambda x: x["compatibility_score"], reverse=True)
+        except Exception as e:
+            # If mood parsing fails, return all companions
+            companions = [CompanionProfile(**comp).dict() for comp in companions]
+    else:
+        companions = [CompanionProfile(**comp).dict() for comp in companions]
     
-    # Save to database
-    await db.companion_profiles.insert_one(profile.dict())
+    # Enrich with user details
+    enriched_companions = []
+    for comp in companions:
+        user = await db.users.find_one({"id": comp["user_id"]})
+        if user:
+            comp["name"] = user["full_name"]
+            comp["verified"] = user.get("verified", False)
+            enriched_companions.append(comp)
     
-    return {"message": "Profile created successfully", "profile_id": profile.id}
+    return enriched_companions
 
-@api_router.get("/companions/profiles", response_model=List[CompanionProfile])
-async def get_companion_profiles(current_user: User = Depends(get_current_user)):
-    if current_user.user_type != "customer":
-        raise HTTPException(status_code=403, detail="Only customers can view companion profiles")
-    
-    profiles = await db.companion_profiles.find().to_list(100)
-    return [CompanionProfile(**profile) for profile in profiles]
-
-@api_router.post("/bookings/request", response_model=BookingRequest)
-async def create_booking_request(
-    booking_data: BookingRequest,
+@api_router.patch("/companions/vibe")
+async def update_companion_vibe(
+    vibe_update: VibeUpdate,
     current_user: User = Depends(get_current_user)
 ):
-    if current_user.user_type != "customer":
-        raise HTTPException(status_code=403, detail="Only customers can create booking requests")
+    if current_user.role != "companion":
+        raise HTTPException(status_code=403, detail="Only companions can update vibe")
     
-    if booking_data.customer_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Cannot create booking for another user")
+    result = await db.companions.update_one(
+        {"user_id": current_user.id},
+        {
+            "$set": {
+                "vibe": vibe_update.vibe,
+                "availability": vibe_update.availability,
+                "updated_at": datetime.now(timezone.utc)
+            }
+        }
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Companion profile not found")
+    
+    return {"message": "Vibe updated successfully"}
+
+@api_router.post("/customer/profile")
+async def create_customer_profile(
+    profile: CustomerProfile,
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.role != "customer":
+        raise HTTPException(status_code=403, detail="Only customers can create customer profile")
+    
+    profile.user_id = current_user.id
+    await db.customer_profiles.insert_one(profile.dict())
+    
+    return {"message": "Customer profile created", "profile_id": profile.id}
+
+@api_router.post("/bookings", response_model=Booking)
+async def create_booking(
+    booking_data: BookingCreate,
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.role != "customer":
+        raise HTTPException(status_code=403, detail="Only customers can create bookings")
     
     # Verify companion exists
-    companion = await db.users.find_one({"id": booking_data.companion_id, "user_type": "companion"})
+    companion = await db.users.find_one({"id": booking_data.companion_id, "role": "companion"})
     if not companion:
         raise HTTPException(status_code=404, detail="Companion not found")
     
-    await db.booking_requests.insert_one(booking_data.dict())
-    return booking_data
+    # Create booking
+    booking = Booking(
+        customer_id=current_user.id,
+        companion_id=booking_data.companion_id,
+        start_time=booking_data.start_time,
+        duration=booking_data.duration,
+        activity=booking_data.activity,
+        note=booking_data.note
+    )
+    
+    await db.bookings.insert_one(booking.dict())
+    
+    return booking
 
-@api_router.get("/bookings/pending", response_model=List[BookingRequest])
-async def get_pending_bookings(current_user: User = Depends(get_current_user)):
-    if current_user.user_type != "companion":
-        raise HTTPException(status_code=403, detail="Only companions can view pending bookings")
+@api_router.get("/bookings")
+async def get_bookings(
+    role: Optional[str] = None,
+    user_id: Optional[str] = None,
+    status: Optional[str] = None,
+    current_user: User = Depends(get_current_user)
+):
+    # Build query
+    query = {}
     
-    bookings = await db.booking_requests.find({
-        "companion_id": current_user.id,
-        "status": "pending"
-    }).to_list(100)
+    if current_user.role == "companion":
+        query["companion_id"] = current_user.id
+    elif current_user.role == "customer":
+        query["customer_id"] = current_user.id
     
-    return [BookingRequest(**booking) for booking in bookings]
-
-@api_router.get("/bookings/all")
-async def get_all_bookings(current_user: User = Depends(get_current_user)):
-    if current_user.user_type == "companion":
-        bookings = await db.booking_requests.find({
-            "companion_id": current_user.id
-        }).to_list(100)
-    elif current_user.user_type == "customer":
-        bookings = await db.booking_requests.find({
-            "customer_id": current_user.id
-        }).to_list(100)
-    else:
-        raise HTTPException(status_code=403, detail="Invalid user type")
+    if status:
+        query["status"] = status
     
-    # Enrich bookings with user details
+    # Get bookings
+    bookings = await db.bookings.find(query).to_list(100)
+    
+    # Enrich with user details
     enriched_bookings = []
-    for booking in bookings:
-        booking_dict = {k: v for k, v in booking.items() if k != "_id"}
+    for booking_doc in bookings:
+        booking = Booking(**booking_doc)
         
-        # Get customer details
-        customer = await db.users.find_one({"id": booking["customer_id"]})
-        booking_dict["customer_name"] = customer["full_name"] if customer else "Unknown Customer"
+        # Get customer and companion details
+        customer = await db.users.find_one({"id": booking.customer_id})
+        companion = await db.users.find_one({"id": booking.companion_id})
+        companion_profile = await db.companions.find_one({"user_id": booking.companion_id})
         
-        # Get companion details  
-        companion = await db.users.find_one({"id": booking["companion_id"]})
-        booking_dict["companion_name"] = companion["full_name"] if companion else "Unknown Companion"
+        booking_with_details = BookingWithDetails(
+            **booking.dict(),
+            customer_name=customer["full_name"] if customer else "Unknown",
+            companion_name=companion["full_name"] if companion else "Unknown",
+            companion_bio_short=companion_profile["bio_short"] if companion_profile else None
+        )
         
-        # Ensure datetime fields are serializable
-        if "created_at" in booking_dict and hasattr(booking_dict["created_at"], "isoformat"):
-            booking_dict["created_at"] = booking_dict["created_at"].isoformat()
-        
-        enriched_bookings.append(booking_dict)
+        enriched_bookings.append(booking_with_details.dict())
     
     return enriched_bookings
 
-@api_router.put("/bookings/{booking_id}/respond")
-async def respond_to_booking(
+@api_router.patch("/bookings/{booking_id}")
+async def update_booking_status(
     booking_id: str,
-    response: str,
+    status: str,
     current_user: User = Depends(get_current_user)
 ):
-    if current_user.user_type != "companion":
-        raise HTTPException(status_code=403, detail="Only companions can respond to bookings")
+    if current_user.role != "companion":
+        raise HTTPException(status_code=403, detail="Only companions can update booking status")
     
-    if response not in ["accepted", "declined"]:
-        raise HTTPException(status_code=400, detail="Invalid response")
+    if status not in ["accepted", "rejected"]:
+        raise HTTPException(status_code=400, detail="Invalid status")
     
-    result = await db.booking_requests.update_one(
+    result = await db.bookings.update_one(
         {"id": booking_id, "companion_id": current_user.id},
-        {"$set": {"status": response}}
+        {
+            "$set": {
+                "status": status,
+                "updated_at": datetime.now(timezone.utc)
+            }
+        }
     )
     
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Booking not found")
     
-    return {"message": f"Booking {response} successfully"}
+    return {"message": f"Booking {status} successfully"}
 
 # Include the router in the main app
 app.include_router(api_router)
