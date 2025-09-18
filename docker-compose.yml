@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: companion_match_mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-password}
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - companion_match_network
+
+  app:
+    build: .
+    container_name: companion_match_app
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    environment:
+      - MONGO_URL=mongodb://admin:password@mongodb:27017/companion_match_db?authSource=admin
+      - DB_NAME=companion_match_db
+      - JWT_SECRET=${JWT_SECRET:-your-secure-jwt-secret-key-change-in-production}
+      - CORS_ORIGINS=${CORS_ORIGINS:-*}
+    depends_on:
+      - mongodb
+    networks:
+      - companion_match_network
+    volumes:
+      - ./uploads:/app/uploads
+
+volumes:
+  mongodb_data:
+
+networks:
+  companion_match_network:
+    driver: bridge
