@@ -509,15 +509,20 @@ async def get_all_bookings(current_user: User = Depends(get_current_user)):
     # Enrich bookings with user details
     enriched_bookings = []
     for booking in bookings:
-        booking_dict = dict(booking)
+        # Remove MongoDB _id field and convert to dict properly
+        booking_dict = {k: v for k, v in booking.items() if k != "_id"}
         
         # Get customer details
         customer = await db.users.find_one({"id": booking["customer_id"]})
         booking_dict["customer_name"] = customer["full_name"] if customer else "Unknown Customer"
         
-        # Get companion details
+        # Get companion details  
         companion = await db.users.find_one({"id": booking["companion_id"]})
         booking_dict["companion_name"] = companion["full_name"] if companion else "Unknown Companion"
+        
+        # Ensure datetime fields are serializable
+        if "created_at" in booking_dict and hasattr(booking_dict["created_at"], "isoformat"):
+            booking_dict["created_at"] = booking_dict["created_at"].isoformat()
         
         enriched_bookings.append(booking_dict)
     
