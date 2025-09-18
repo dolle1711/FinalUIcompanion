@@ -339,7 +339,7 @@ frontend:
 
   - task: "Vibe update restrictions"
     implemented: true
-    working: false
+    working: true
     file: "/app/frontend/src/App.js"
     stuck_count: 1
     priority: "high"
@@ -348,6 +348,9 @@ frontend:
         - working: false
           agent: "testing"
           comment: "❌ CRITICAL ISSUE - Vibe update section is completely missing from companion dashboard. Companions cannot update their 'Today's vibe' as the UI component is not rendered. Customer restriction works correctly (vibe update not shown to customers)."
+        - working: true
+          agent: "testing"
+          comment: "✅ FIXED - 'Update Your Vibe' section is now visible and functional on companion dashboard. Contains vibe textarea and availability dropdown. Update Vibe button works correctly. Proper role-based restrictions maintained (only shown to companions, not customers)."
 
 metadata:
   created_by: "main_agent"
