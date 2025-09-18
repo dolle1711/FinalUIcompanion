@@ -333,6 +333,9 @@ frontend:
         - working: false
           agent: "testing"
           comment: "❌ CRITICAL ISSUE - Mood sliders work correctly (Energy=8, Communication=7, Activity=6), and compatibility checkbox can be enabled, but no compatibility scores (% match) are displayed on companion cards. The filtering functionality appears to be missing or not working properly."
+        - working: false
+          agent: "testing"
+          comment: "❌ STILL BROKEN - Mood Filter section is missing from customer dashboard. No compatibility scores (% match) are displayed on companion cards. The mood filtering functionality is not visible or accessible to customers, preventing them from using compatibility-based matching."
 
   - task: "Vibe update restrictions"
     implemented: true
