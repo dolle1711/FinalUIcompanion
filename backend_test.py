@@ -233,8 +233,8 @@ class CompanionMatchAPITester:
 
     def test_booking_request(self):
         """Test creating a booking request"""
-        if not self.customer_token or not self.customer_user:
-            print("❌ No customer token/user available for booking test")
+        if not self.customer_token or not self.customer_user or not self.companion_user:
+            print("❌ No customer/companion token/user available for booking test")
             return False
             
         headers = {
@@ -242,10 +242,10 @@ class CompanionMatchAPITester:
             'Authorization': f'Bearer {self.customer_token}'
         }
         
-        # Use a known companion ID (from seed data)
+        # Use the actual companion ID from our test companion
         booking_data = {
             "customer_id": self.customer_user['id'],
-            "companion_id": "emma-companion-id",  # This might need to be adjusted
+            "companion_id": self.companion_user['id'],
             "mood_context": {
                 "energy_preference": 7,
                 "communication_preference": 8,
