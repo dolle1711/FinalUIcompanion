@@ -346,6 +346,189 @@ class CompanionMatchAPITester:
         )
         return success
 
+    def test_get_users_me(self):
+        """Test GET /api/users/me - Should return current user with onboarded flag"""
+        if not self.companion_token:
+            print("❌ No companion token available for users/me test")
+            return False
+            
+        headers = {
+            'Content-Type': 'application/json',
+            'Authorization': f'Bearer {self.companion_token}'
+        }
+        
+        success, response = self.run_test(
+            "Get Current User Profile (GET /api/users/me)",
+            "GET",
+            "users/me",
+            200,
+            headers=headers
+        )
+        
+        if success and response:
+            print(f"   User onboarded status: {response.get('onboarded', 'NOT FOUND')}")
+        
+        return success
+
+    def test_get_companions_me(self):
+        """Test GET /api/companions/me - Should return companion profile for companions only"""
+        if not self.companion_token:
+            print("❌ No companion token available for companions/me test")
+            return False
+            
+        headers = {
+            'Content-Type': 'application/json',
+            'Authorization': f'Bearer {self.companion_token}'
+        }
+        
+        success, response = self.run_test(
+            "Get Companion Profile (GET /api/companions/me)",
+            "GET",
+            "companions/me",
+            200,
+            headers=headers
+        )
+        
+        if success and response:
+            print(f"   Profile has bio_short: {'bio_short' in response}")
+            print(f"   Profile has traits: {'traits' in response}")
+            print(f"   Profile has micro_tags: {'micro_tags' in response}")
+        
+        return success
+
+    def test_companions_me_as_customer(self):
+        """Test GET /api/companions/me as customer - Should fail with 403"""
+        if not self.customer_token:
+            print("❌ No customer token available for companions/me restriction test")
+            return False
+            
+        headers = {
+            'Content-Type': 'application/json',
+            'Authorization': f'Bearer {self.customer_token}'
+        }
+        
+        success, response = self.run_test(
+            "Get Companion Profile as Customer (Should Fail)",
+            "GET",
+            "companions/me",
+            403,  # Should fail with 403
+            headers=headers
+        )
+        
+        return success
+
+    def test_accept_booking_new_endpoint(self):
+        """Test POST /api/bookings/:id/accept - New dedicated accept endpoint"""
+        if not self.companion_token or not self.booking_id:
+            print("❌ No companion token or booking ID available for new accept endpoint test")
+            return False
+            
+        headers = {
+            'Content-Type': 'application/json',
+            'Authorization': f'Bearer {self.companion_token}'
+        }
+        
+        success, response = self.run_test(
+            "Accept Booking (POST /api/bookings/:id/accept)",
+            "POST",
+            f"bookings/{self.booking_id}/accept",
+            200,
+            headers=headers
+        )
+        
+        if success and response:
+            print(f"   Booking status: {response.get('status', 'NOT FOUND')}")
+            print(f"   Booking ID: {response.get('booking_id', 'NOT FOUND')}")
+        
+        return success
+
+    def test_companions_with_mood_filtering(self):
+        """Test GET /api/companions with mood filtering and compatibility scoring"""
+        if not self.customer_token:
+            print("❌ No customer token available for mood filtering test")
+            return False
+            
+        headers = {
+            'Content-Type': 'application/json',
+            'Authorization': f'Bearer {self.customer_token}'
+        }
+        
+        # Test with mood parameters and onlyCompatible=true
+        params = {
+            "energy": 8,
+            "communication": 7,
+            "activity": 6,
+            "onlyCompatible": "true"
+        }
+        
+        success, response = self.run_test(
+            "Get Companions with Mood Filtering",
+            "GET",
+            "companions",
+            200,
+            headers=headers,
+            params=params
+        )
+        
+        if success and response:
+            print(f"   Found {len(response)} compatible companions")
+            for i, comp in enumerate(response[:2]):  # Show first 2
+                score = comp.get('compatibility_score', 'N/A')
+                name = comp.get('name', 'Unknown')
+                print(f"   Companion {i+1}: {name} (Score: {score})")
+        
+        return success
+
+    def test_vibe_update_as_customer(self):
+        """Test PATCH /api/companions/vibe as customer - Should fail with 403"""
+        if not self.customer_token:
+            print("❌ No customer token available for vibe restriction test")
+            return False
+            
+        headers = {
+            'Content-Type': 'application/json',
+            'Authorization': f'Bearer {self.customer_token}'
+        }
+        
+        success, response = self.run_test(
+            "Update Vibe as Customer (Should Fail)",
+            "PATCH",
+            "companions/vibe",
+            403,  # Should fail with 403
+            data={
+                "vibe": "Trying to update as customer",
+                "availability": "Should not work"
+            },
+            headers=headers
+        )
+        
+        return success
+
+    def test_vibe_update_as_companion(self):
+        """Test PATCH /api/companions/vibe as companion - Should succeed"""
+        if not self.companion_token:
+            print("❌ No companion token available for vibe update test")
+            return False
+            
+        headers = {
+            'Content-Type': 'application/json',
+            'Authorization': f'Bearer {self.companion_token}'
+        }
+        
+        success, response = self.run_test(
+            "Update Vibe as Companion (Should Succeed)",
+            "PATCH",
+            "companions/vibe",
+            200,
+            data={
+                "vibe": "Feeling great and ready for meaningful connections!",
+                "availability": "Available now for bookings"
+            },
+            headers=headers
+        )
+        
+        return success
+
 def main():
     print("🚀 Starting Companion Match Core Booking Flow API Tests")
     print("=" * 60)
