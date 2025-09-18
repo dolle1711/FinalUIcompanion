@@ -462,6 +462,36 @@ async def get_pending_bookings(current_user: User = Depends(get_current_user)):
     
     return [BookingRequest(**booking) for booking in bookings]
 
+@api_router.get("/bookings/all")
+async def get_all_bookings(current_user: User = Depends(get_current_user)):
+    if current_user.user_type == "companion":
+        bookings = await db.booking_requests.find({
+            "companion_id": current_user.id
+        }).to_list(100)
+    elif current_user.user_type == "customer":
+        bookings = await db.booking_requests.find({
+            "customer_id": current_user.id
+        }).to_list(100)
+    else:
+        raise HTTPException(status_code=403, detail="Invalid user type")
+    
+    # Enrich bookings with user details
+    enriched_bookings = []
+    for booking in bookings:
+        booking_dict = dict(booking)
+        
+        # Get customer details
+        customer = await db.users.find_one({"id": booking["customer_id"]})
+        booking_dict["customer_name"] = customer["full_name"] if customer else "Unknown Customer"
+        
+        # Get companion details
+        companion = await db.users.find_one({"id": booking["companion_id"]})
+        booking_dict["companion_name"] = companion["full_name"] if companion else "Unknown Companion"
+        
+        enriched_bookings.append(booking_dict)
+    
+    return enriched_bookings
+
 @api_router.put("/bookings/{booking_id}/respond")
 async def respond_to_booking(
     booking_id: str,
