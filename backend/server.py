@@ -755,8 +755,11 @@ async def create_booking(
     if current_user.role != "customer":
         raise HTTPException(status_code=403, detail="Only customers can create bookings")
     
-    # Verify companion exists
-    companion = await db.users.find_one({"id": booking_data.companion_id, "role": "companion"})
+    # Verify companion exists (handle both role and user_type fields)
+    companion = await db.users.find_one({
+        "id": booking_data.companion_id, 
+        "$or": [{"role": "companion"}, {"user_type": "companion"}]
+    })
     if not companion:
         raise HTTPException(status_code=404, detail="Companion not found")
     
