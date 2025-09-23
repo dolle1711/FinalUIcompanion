@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { authAPI } from '../services/api';
-import axios from 'axios';
+import { authAPI, setAuthToken } from '../services/api';
 
 const AuthContext = createContext();
 
@@ -26,7 +25,7 @@ export const AuthProvider = ({ children }) => {
       if (token && savedUser) {
         try {
           // Set axios default header
-          axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+          setAuthToken(token);
           
           // Verify token is still valid by calling /users/me
           const response = await authAPI.getCurrentUser();
@@ -37,7 +36,7 @@ export const AuthProvider = ({ children }) => {
           // Clear invalid auth data
           localStorage.removeItem('access_token');
           localStorage.removeItem('user');
-          delete axios.defaults.headers.common['Authorization'];
+          setAuthToken(null);
         }
       }
       setLoading(false);
@@ -56,7 +55,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('user', JSON.stringify(userData));
 
       // Set axios default header
-      axios.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
+      setAuthToken(access_token);
 
       setUser(userData);
       setIsAuthenticated(true);
@@ -81,7 +80,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('user', JSON.stringify(newUser));
 
       // Set axios default header
-      axios.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
+      setAuthToken(access_token);
 
       setUser(newUser);
       setIsAuthenticated(true);
@@ -99,7 +98,7 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     localStorage.removeItem('access_token');
     localStorage.removeItem('user');
-    delete axios.defaults.headers.common['Authorization'];
+    setAuthToken(null);
     setUser(null);
     setIsAuthenticated(false);
   };

@@ -911,6 +911,11 @@ async def get_companion_profile(current_user: User = Depends(get_current_user)):
 # Include the router in the main app
 app.include_router(api_router)
 
+# Add simple health check endpoint
+@app.get("/")
+async def health_check():
+    return {"message": "Backend is working", "status": "healthy"}
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,

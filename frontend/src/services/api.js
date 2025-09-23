@@ -30,11 +30,27 @@ api.interceptors.response.use(
       // Token expired or invalid
       localStorage.removeItem('access_token');
       localStorage.removeItem('user');
+      delete axios.defaults.headers.common['Authorization'];
       window.location.href = '/';
     }
     return Promise.reject(error);
   }
 );
+
+// Set default axios header when token exists
+const setAuthToken = (token) => {
+  if (token) {
+    axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+  } else {
+    delete axios.defaults.headers.common['Authorization'];
+  }
+};
+
+// Initialize token on module load
+const token = localStorage.getItem('access_token');
+if (token) {
+  setAuthToken(token);
+}
 
 // Auth API calls
 export const authAPI = {
@@ -60,4 +76,5 @@ export const bookingAPI = {
   updateBookingStatus: (bookingId, status) => api.patch(`/bookings/${bookingId}`, null, { params: { status } }),
 };
 
+export { setAuthToken };
 export default api;
