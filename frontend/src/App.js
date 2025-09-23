@@ -25,6 +25,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './components/ui/dialog';
 import { Slider } from './components/ui/slider';
 import { Switch } from './components/ui/switch';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import LoginForm from './components/auth/LoginForm';
+import OnboardingWizard from './components/onboarding/OnboardingWizard';
 import './App.css';
 
 // Mock data for demonstration
@@ -97,10 +100,8 @@ const pageTransition = {
   duration: 0.5
 };
 
-function App() {
+const AppContent = () => {
   const [currentView, setCurrentView] = useState('landing');
-  const [userType, setUserType] = useState(null);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [moodFilters, setMoodFilters] = useState({
     energy: [7],
@@ -108,12 +109,56 @@ function App() {
     activity: [6]
   });
   const [showCompatibleOnly, setShowCompatibleOnly] = useState(false);
+  const { user, isAuthenticated, loading, logout } = useAuth();
 
-  const handleLogin = (type) => {
-    setUserType(type);
-    setIsLoggedIn(true);
-    setCurrentView(type === 'customer' ? 'customer-dashboard' : 'companion-dashboard');
+  // Handle routing based on authentication and user status
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      if (user.role === 'companion' && !user.onboarded && currentView !== 'onboarding') {
+        setCurrentView('onboarding');
+      } else if (user.role === 'companion' && user.onboarded && currentView !== 'companion-dashboard') {
+        setCurrentView('companion-dashboard');
+      } else if (user.role === 'customer' && currentView !== 'customer-dashboard') {
+        setCurrentView('customer-dashboard');
+      }
+    } else if (!isAuthenticated && !loading && currentView !== 'landing' && !currentView.startsWith('login')) {
+      setCurrentView('landing');
+    }
+  }, [isAuthenticated, user, loading, currentView]);
+
+  const handleLoginClick = (type) => {
+    setCurrentView(`login-${type}`);
   };
+
+  const handleLoginSuccess = (userData) => {
+    if (userData.role === 'companion' && !userData.onboarded) {
+      setCurrentView('onboarding');
+    } else if (userData.role === 'companion') {
+      setCurrentView('companion-dashboard');
+    } else {
+      setCurrentView('customer-dashboard');
+    }
+  };
+
+  const handleOnboardingComplete = () => {
+    setCurrentView('companion-dashboard');
+  };
+
+  const handleLogout = () => {
+    logout();
+    setCurrentView('landing');
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   const CompanionCard = ({ companion }) => {
     const IconComponent = tagIcons[companion.tags[0]] || Heart;
@@ -267,7 +312,7 @@ function App() {
             className="flex flex-col sm:flex-row gap-4 justify-center"
           >
             <Button 
-              onClick={() => handleLogin('customer')}
+              onClick={() => handleLoginClick('customer')}
               size="lg"
               className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg hover:shadow-xl transition-all duration-300 px-8 py-4 text-lg"
             >
@@ -275,7 +320,7 @@ function App() {
               Find a Companion
             </Button>
             <Button 
-              onClick={() => handleLogin('companion')}
+              onClick={() => handleLoginClick('companion')}
               size="lg"
               variant="outline"
               className="border-2 border-purple-600 text-purple-600 hover:bg-purple-600 hover:text-white transition-all duration-300 px-8 py-4 text-lg"
@@ -330,7 +375,7 @@ function App() {
             <p className="text-gray-600">Discover meaningful connections based on your preferences</p>
           </div>
           <Button 
-            onClick={() => setCurrentView('landing')}
+            onClick={handleLogout}
             variant="outline"
           >
             Logout
@@ -448,7 +493,7 @@ function App() {
             <p className="text-gray-600">Manage your bookings and profile</p>
           </div>
           <Button 
-            onClick={() => setCurrentView('landing')}
+            onClick={handleLogout}
             variant="outline"
           >
             Logout
@@ -576,10 +621,40 @@ function App() {
     <div className="App">
       <AnimatePresence mode="wait">
         {currentView === 'landing' && <LandingPage key="landing" />}
+        {currentView === 'login-customer' && (
+          <LoginForm 
+            key="login-customer"
+            userType="customer" 
+            onBack={() => setCurrentView('landing')} 
+            onSuccess={handleLoginSuccess}
+          />
+        )}
+        {currentView === 'login-companion' && (
+          <LoginForm 
+            key="login-companion"
+            userType="companion" 
+            onBack={() => setCurrentView('landing')} 
+            onSuccess={handleLoginSuccess}
+          />
+        )}
+        {currentView === 'onboarding' && (
+          <OnboardingWizard 
+            key="onboarding"
+            onComplete={handleOnboardingComplete}
+          />
+        )}
         {currentView === 'customer-dashboard' && <CustomerDashboard key="customer" />}
         {currentView === 'companion-dashboard' && <CompanionDashboard key="companion" />}
       </AnimatePresence>
     </div>
+  );
+};
+
+function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   );
 }
 
