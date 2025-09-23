@@ -23,13 +23,13 @@ const LoginForm = ({ userType, onBack, onSuccess }) => {
     if (userType === 'customer') {
       setFormData(prev => ({
         ...prev,
-        email: 'alice@example.com',
+        email: 'priya.customer@test.com',
         password: 'password123'
       }));
     } else {
       setFormData(prev => ({
         ...prev,
-        email: 'emma@example.com', 
+        email: 'riya.companion@test.com', 
         password: 'password123'
       }));
     }
